@@ -1,0 +1,61 @@
+{
+  "uri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8",
+  "planId": "f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8",
+  "captureUri": "model-plan://capture/a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c/layers/concat1?loss=cross_entropy",
+  "digest": "a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c",
+  "loss": "cross_entropy",
+  "layer": "concat1",
+  "arms": [
+    {
+      "uri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8/arms/baseline",
+      "viewerPath": "/evidence?uri=model-plan%3A%2F%2Finvestigation%2Ff349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8%2Farms%2Fbaseline",
+      "arm": "baseline",
+      "loss": 0.6943504214286804,
+      "digest": "a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c",
+      "layer": "concat1",
+      "lossId": "cross_entropy",
+      "lossDelta": 0.0,
+      "logitDeltaRms": 0.0,
+      "changedPixelFraction": 0.0,
+      "baselineUri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8/arms/baseline",
+      "captureUri": "model-plan://capture/a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c/layers/concat1?loss=cross_entropy",
+      "baselineCheck": "matched"
+    },
+    {
+      "uri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8/arms/zero_skip",
+      "viewerPath": "/evidence?uri=model-plan%3A%2F%2Finvestigation%2Ff349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8%2Farms%2Fzero_skip",
+      "arm": "zero_skip",
+      "loss": 0.6943519711494446,
+      "digest": "a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c",
+      "layer": "concat1",
+      "lossId": "cross_entropy",
+      "lossDelta": 1.5497207641601562e-06,
+      "logitDeltaRms": 0.0007895063744095826,
+      "changedPixelFraction": 0.0,
+      "baselineUri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8/arms/baseline",
+      "captureUri": "model-plan://capture/a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c/layers/concat1?loss=cross_entropy"
+    },
+    {
+      "uri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8/arms/zero_decoder",
+      "viewerPath": "/evidence?uri=model-plan%3A%2F%2Finvestigation%2Ff349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8%2Farms%2Fzero_decoder",
+      "arm": "zero_decoder",
+      "loss": 0.6943300366401672,
+      "digest": "a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c",
+      "layer": "concat1",
+      "lossId": "cross_entropy",
+      "lossDelta": -2.0384788513183594e-05,
+      "logitDeltaRms": 0.0010279039752321068,
+      "changedPixelFraction": 0.0,
+      "baselineUri": "model-plan://investigation/f349d7cb471ccd543f3bd1defe3fc168caee3dd131a3e2a8d8cb8129b225e8e8/arms/baseline",
+      "captureUri": "model-plan://capture/a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8ed96ca3ca344c/layers/concat1?loss=cross_entropy"
+    }
+  ],
+  "budget": {
+    "gpuHours": 0,
+    "maxForwards": 3,
+    "forwardsUsed": 3,
+    "gpuHoursUsed": 0,
+    "elapsedSeconds": 1.4166736160041182
+  },
+  "status": "completed"
+}
