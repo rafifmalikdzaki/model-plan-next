@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "synthetic-unet-decoder-merge",
+  "origin": "synthetic",
+  "description": "Hand-authored U-Net-shaped example for a decoder concatenation. The graph, shapes, loss label, and gradient records are synthetic. No model ran and no gradients were measured.",
+  "modelFamily": "U-Net",
+  "invocation": "decoder.merge",
+  "operation": "concat_channels",
+  "shapeAxes": ["batch", "channel", "height", "width"],
+  "lossLabel": "illustrative segmentation loss",
+  "outputShape": [1, 48, 32, 32],
+  "ports": {
+    "encoder_skip": {
+      "label": "Encoder skip",
+      "inputShape": [1, 16, 32, 32],
+      "gradientNote": "Gradient field deliberately omitted from the example."
+    },
+    "decoder_upsample": {
+      "label": "Upsampled decoder",
+      "inputShape": [1, 32, 32, 32],
+      "gradientL2": 0,
+      "gradientNote": "Gradient L2 is defined as zero for the example."
+    }
+  }
+}

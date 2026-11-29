@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "origin": "synthetic",
+  "description": "Hand-authored tensor samples for teaching. Loss labels describe illustrative contexts. No model, input, or training run produced these values.",
+  "records": [
+    {
+      "model": "unet",
+      "step": 0,
+      "metric": "activation",
+      "loss": "Segmentation cross-entropy",
+      "unit": "Activation scalar (dimensionless)",
+      "scope": "Decoder concatenation inputs after spatial alignment. The encoder skip is taken after ReLU. The decoder operand is a linear transposed-convolution output before any activation. Batch index 0, channel index 0 of each operand, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "encoder_skip",
+          "label": "Aligned encoder skip after ReLU",
+          "values": [0, 0.6, 0, 0.2, 0.2, 0, 0.3, 0, 0.8, 0, 0, 0.5, 0, 0.4, 0.3, 0]
+        },
+        {
+          "id": "decoder_upsample",
+          "label": "Linear decoder upsample",
+          "values": [-0.6, 0.2, 0, -0.1, 0.3, 0.3, -0.2, 0.1, 0.5, -0.3, 0.2, 0, -0.1, 0.4, -0.2, 0.1]
+        }
+      ]
+    },
+    {
+      "model": "unet",
+      "step": 0,
+      "metric": "gradient",
+      "loss": "Segmentation cross-entropy",
+      "unit": "Signed loss derivative per activation unit",
+      "scope": "Decoder concatenation inputs after spatial alignment. The encoder skip is taken after ReLU. The decoder operand is a linear transposed-convolution output before any activation. Batch index 0, channel index 0 of each operand, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "encoder_skip",
+          "label": "Aligned encoder skip after ReLU",
+          "values": [-0.016, 0.029, 0, -0.012, 0.038, -0.01, 0.008, 0.008, -0.031, 0.01, 0.022, 0, -0.007, 0.014, -0.004, 0.016]
+        },
+        {
+          "id": "decoder_upsample",
+          "label": "Linear decoder upsample",
+          "values": [0.012, -0.03, 0, 0.018, -0.012, 0.008, 0.008, -0.022, 0.011, 0, -0.007, 0.015, -0.018, 0.004, -0.009, 0.006]
+        }
+      ]
+    },
+    {
+      "model": "unet",
+      "step": 500,
+      "metric": "activation",
+      "loss": "Segmentation cross-entropy",
+      "unit": "Activation scalar (dimensionless)",
+      "scope": "Decoder concatenation inputs after spatial alignment. The encoder skip is taken after ReLU. The decoder operand is a linear transposed-convolution output before any activation. Batch index 0, channel index 0 of each operand, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "encoder_skip",
+          "label": "Aligned encoder skip after ReLU",
+          "values": [0, 0.5, 0, 0.2, 0.4, 0, 0.4, 0, 0.7, 0, 0.1, 0.4, 0, 0.2, 0, 0]
+        },
+        {
+          "id": "decoder_upsample",
+          "label": "Linear decoder upsample",
+          "values": [-0.5, 0.7, 0.1, -0.2, 0.6, 0.6, 0, 0.2, 0.9, -0.1, 0.5, 0.2, 0, 0.8, -0.2, 0.3]
+        }
+      ]
+    },
+    {
+      "model": "unet",
+      "step": 500,
+      "metric": "gradient",
+      "loss": "Segmentation cross-entropy",
+      "unit": "Signed loss derivative per activation unit",
+      "scope": "Decoder concatenation inputs after spatial alignment. The encoder skip is taken after ReLU. The decoder operand is a linear transposed-convolution output before any activation. Batch index 0, channel index 0 of each operand, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "encoder_skip",
+          "label": "Aligned encoder skip after ReLU",
+          "values": [-0.01, 0.016, 0, -0.006, 0.022, -0.006, 0.003, 0.003, -0.015, 0.012, 0.017, 0, -0.005, 0.01, -0.012, 0.007]
+        },
+        {
+          "id": "decoder_upsample",
+          "label": "Linear decoder upsample",
+          "values": [-0.02, 0.043, 0.011, 0, -0.011, 0.019, 0.019, -0.04, 0.015, 0, -0.009, 0.024, -0.02, 0.006, -0.012, 0.014]
+        }
+      ]
+    },
+    {
+      "model": "unet",
+      "step": 1000,
+      "metric": "activation",
+      "loss": "Segmentation cross-entropy",
+      "unit": "Activation scalar (dimensionless)",
+      "scope": "Decoder concatenation inputs after spatial alignment. The encoder skip is taken after ReLU. The decoder operand is a linear transposed-convolution output before any activation. Batch index 0, channel index 0 of each operand, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "encoder_skip",
+          "label": "Aligned encoder skip after ReLU",
+          "values": [0, 0.4, 0, 0.2, 0.3, 0, 0.3, 0, 0.6, 0, 0.1, 0.35, 0, 0.25, 0, 0]
+        },
+        {
+          "id": "decoder_upsample",
+          "label": "Linear decoder upsample",
+          "values": [-0.3, 0.9, 0.2, -0.15, 0.8, 0.8, 0.1, 0.6, 1.1, 0, 0.6, 0.4, 0.15, 1, 0, 0.55]
+        }
+      ]
+    },
+    {
+      "model": "unet",
+      "step": 1000,
+      "metric": "gradient",
+      "loss": "Segmentation cross-entropy",
+      "unit": "Signed loss derivative per activation unit",
+      "scope": "Decoder concatenation inputs after spatial alignment. The encoder skip is taken after ReLU. The decoder operand is a linear transposed-convolution output before any activation. Batch index 0, channel index 0 of each operand, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "encoder_skip",
+          "label": "Aligned encoder skip after ReLU",
+          "values": [-0.004, 0.009, 0, -0.004, 0.012, -0.003, 0.002, 0.002, -0.008, 0.005, 0.009, 0, -0.002, 0.007, -0.004, 0.004]
+        },
+        {
+          "id": "decoder_upsample",
+          "label": "Linear decoder upsample",
+          "values": [-0.008, 0.021, 0, 0.007, -0.008, 0.01, 0.01, -0.018, 0.013, 0, -0.003, 0.011, -0.01, 0.007, -0.006, 0.009]
+        }
+      ]
+    },
+    {
+      "model": "resnet",
+      "step": null,
+      "metric": "activation",
+      "loss": "Image classification cross-entropy",
+      "unit": "Signed activation scalar (dimensionless)",
+      "scope": "Residual block with a projection shortcut. The final residual convolution and shortcut projection are sampled before their respective batch normalization layers and before residual addition. Batch index 0, channel index 0 of each tensor, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "residual_conv",
+          "label": "Final residual convolution before batch normalization",
+          "values": [-0.8, 0.7, 0, 0.5, -0.4, 0.3, 0.3, -0.7, 0.9, 0.1, -0.05, 0.4, 0, -0.2, 0.7, -0.3]
+        },
+        {
+          "id": "shortcut_projection",
+          "label": "Shortcut projection before batch normalization",
+          "values": [-0.2, 0.3, 0.1, 0, -0.2, 0.2, 0.2, -0.1, 0.4, -0.4, 0.1, 0.3, 0, -0.15, 0.5, -0.22]
+        }
+      ]
+    },
+    {
+      "model": "resnet",
+      "step": null,
+      "metric": "gradient",
+      "loss": "Image classification cross-entropy",
+      "unit": "Signed loss derivative per activation unit",
+      "scope": "Residual block with a projection shortcut. The final residual convolution and shortcut projection are sampled before their respective batch normalization layers and before residual addition. Batch index 0, channel index 0 of each tensor, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "residual_conv",
+          "label": "Final residual convolution before batch normalization",
+          "values": [-0.015, 0.006, 0, -0.023, 0.009, -0.008, -0.008, 0.014, 0.01, 0, -0.02, 0.014, -0.007, 0.012, 0.002, -0.004]
+        },
+        {
+          "id": "shortcut_projection",
+          "label": "Shortcut projection before batch normalization",
+          "values": [0.01, -0.015, 0, 0.018, -0.007, 0.012, 0.012, -0.004, 0.005, 0, -0.012, 0.01, -0.02, 0.009, 0.003, -0.01]
+        }
+      ]
+    },
+    {
+      "model": "inception",
+      "step": null,
+      "metric": "activation",
+      "loss": "Image classification cross-entropy",
+      "unit": "Signed activation scalar (dimensionless)",
+      "scope": "Inception v3 Mixed_5b linear convolution outputs from the 1×1-only branch and the last 3×3 convolution in the double-3×3 branch, before each output's batch normalization and ReLU. Batch index 0, channel index 0 of each tensor, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "pointwise",
+          "label": "1×1-only branch convolution before batch normalization and ReLU",
+          "values": [-0.3, 0.45, 0, 0.12, -0.45, 0.33, 0.33, 0.6, -0.14, 0.25, 0.25, -0.09, 0.48, 0, -0.31, 0.61]
+        },
+        {
+          "id": "spatial",
+          "label": "Final double-3×3 branch convolution before batch normalization and ReLU",
+          "values": [-0.8, 0.3, 0.2, -0.4, 0.7, -0.7, 0, 0.8, 0.2, -0.2, 0.1, 0.1, -0.5, 0.6, 0.9, 0]
+        }
+      ]
+    },
+    {
+      "model": "inception",
+      "step": null,
+      "metric": "gradient",
+      "loss": "Image classification cross-entropy",
+      "unit": "Signed loss derivative per activation unit",
+      "scope": "Inception v3 Mixed_5b linear convolution outputs from the 1×1-only branch and the last 3×3 convolution in the double-3×3 branch, before each output's batch normalization and ReLU. Batch index 0, channel index 0 of each tensor, spatial rows and columns 0–3 in row-major order.",
+      "branches": [
+        {
+          "id": "pointwise",
+          "label": "1×1-only branch convolution before batch normalization and ReLU",
+          "values": [-0.006, 0.018, 0, 0.007, -0.015, 0.01, 0.01, -0.009, 0.012, -0.005, 0.008, 0, -0.004, 0.017, -0.011, 0.02]
+        },
+        {
+          "id": "spatial",
+          "label": "Final double-3×3 branch convolution before batch normalization and ReLU",
+          "values": [-0.025, 0.03, 0, -0.032, 0.016, 0.008, 0.008, 0.024, -0.012, 0.015, -0.019, 0.019, 0, 0.022, -0.02, 0.027]
+        }
+      ]
+    },
+    {
+      "model": "vit",
+      "step": null,
+      "metric": "activation",
+      "loss": "Image classification cross-entropy",
+      "unit": "Signed activation scalar (dimensionless)",
+      "scope": "Attention head outputs before head concatenation and output projection. Batch index 0, patch token indices 0–15 (excluding the class token) in sequence order, feature index 0 within each head.",
+      "branches": [
+        {
+          "id": "attention_head_0",
+          "label": "Attention head 0 output",
+          "values": [0.14, 0.26, 0, -0.08, 0.22, 0.22, -0.03, 0.31, 0.19, 0.04, -0.05, 0, 0.23, 0.15, -0.09, 0.22]
+        },
+        {
+          "id": "attention_head_1",
+          "label": "Attention head 1 output",
+          "values": [-0.35, -0.21, 0, 0.17, 0.04, -0.13, -0.13, 0.27, -0.15, 0.07, -0.11, 0, 0.04, -0.31, 0.2, 0.08]
+        }
+      ]
+    },
+    {
+      "model": "vit",
+      "step": null,
+      "metric": "gradient",
+      "loss": "Image classification cross-entropy",
+      "unit": "Signed loss derivative per activation unit",
+      "scope": "Attention head outputs before head concatenation and output projection. Batch index 0, patch token indices 0–15 (excluding the class token) in sequence order, feature index 0 within each head.",
+      "branches": [
+        {
+          "id": "attention_head_0",
+          "label": "Attention head 0 output",
+          "values": [0.008, -0.01, 0, 0.004, 0.004, -0.007, 0.011, -0.003, 0.006, 0.006, -0.003, -0.004, 0, 0.009, -0.006, 0.007]
+        },
+        {
+          "id": "attention_head_1",
+          "label": "Attention head 1 output",
+          "values": [-0.014, 0.018, 0, -0.006, 0.003, 0.003, -0.011, 0.021, -0.009, 0.002, -0.007, 0, 0.008, -0.017, 0.009, 0.005]
+        }
+      ]
+    }
+  ]
+}

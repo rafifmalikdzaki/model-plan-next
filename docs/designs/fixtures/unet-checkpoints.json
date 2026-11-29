@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "id": "unet-branch-comparison",
+  "origin": "synthetic",
+  "description": "Hand-authored U-Net teaching series. All steps, sample IDs, activations, gradients, predictions and intervention results are illustrative. No model ran.",
+  "loss": "mean pixel cross-entropy",
+  "matchedRegion": {
+    "imageIds": [
+      "tile-a",
+      "tile-b",
+      "tile-c",
+      "tile-d"
+    ],
+    "region": "center 16 × 16 on the aligned merge grid",
+    "images": 4,
+    "pixelsPerImage": 256
+  },
+  "paths": [
+    "Encoder skip",
+    "Decoder return"
+  ],
+  "featureUnit": "activation RMS across channels and matched pixels",
+  "gradientUnit": "RMS of the selected scalar loss gradient with respect to each consumed operand",
+  "predictionUnit": "mean absolute change in foreground probability on matched pixels",
+  "lossUnit": "change in mean pixel cross-entropy versus baseline",
+  "intervention": "Replace only the selected operand at the merge with zeros. Pair each arm with the same unmodified checkpoint, images, region and loss.",
+  "traceSites": [
+    "Before refinement",
+    "After refinement",
+    "Merge input"
+  ],
+  "checkpoints": [
+    {
+      "step": 0,
+      "paths": {
+        "encoder_skip": {
+          "featureRms": 0.52,
+          "gradientRms": 0.032
+        },
+        "decoder_return": {
+          "featureRms": 0.46,
+          "gradientRms": 0.03
+        }
+      },
+      "trace": [
+        {
+          "featureRms": 0.5,
+          "gradientRms": 0.022
+        },
+        {
+          "featureRms": 0.47,
+          "gradientRms": 0.028
+        },
+        {
+          "featureRms": 0.46,
+          "gradientRms": 0.03
+        }
+      ],
+      "ablations": {
+        "encoder_skip": {
+          "predictionDelta": 0.061,
+          "lossDelta": 0.084
+        },
+        "decoder_return": {
+          "predictionDelta": 0.058,
+          "lossDelta": 0.071
+        }
+      }
+    },
+    {
+      "step": 500,
+      "paths": {
+        "encoder_skip": {
+          "featureRms": 0.59,
+          "gradientRms": 0.037
+        },
+        "decoder_return": {
+          "featureRms": 0.24,
+          "gradientRms": 0.018
+        }
+      },
+      "trace": [
+        {
+          "featureRms": 0.49,
+          "gradientRms": 0.01
+        },
+        {
+          "featureRms": 0.25,
+          "gradientRms": 0.016
+        },
+        {
+          "featureRms": 0.24,
+          "gradientRms": 0.018
+        }
+      ],
+      "ablations": {
+        "encoder_skip": {
+          "predictionDelta": 0.104,
+          "lossDelta": 0.17
+        },
+        "decoder_return": {
+          "predictionDelta": 0.038,
+          "lossDelta": 0.046
+        }
+      }
+    },
+    {
+      "step": 1000,
+      "paths": {
+        "encoder_skip": {
+          "featureRms": 0.62,
+          "gradientRms": 0.04
+        },
+        "decoder_return": {
+          "featureRms": 0.08,
+          "gradientRms": 0.008
+        }
+      },
+      "trace": [
+        {
+          "featureRms": 0.48,
+          "gradientRms": 0.002
+        },
+        {
+          "featureRms": 0.09,
+          "gradientRms": 0.007
+        },
+        {
+          "featureRms": 0.08,
+          "gradientRms": 0.008
+        }
+      ],
+      "ablations": {
+        "encoder_skip": {
+          "predictionDelta": 0.14,
+          "lossDelta": 0.231
+        },
+        "decoder_return": {
+          "predictionDelta": 0.011,
+          "lossDelta": 0.012
+        }
+      }
+    }
+  ]
+}
