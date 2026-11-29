@@ -50,6 +50,33 @@ python -m model_plan inspect a325f9e2cca1ca319067a7579e1e7cfe6c87cc521ebc1c389a8
 
 `import-report` extracts the embedded JSON, checks its SHA-256 digest, and saves it in the local store. The layer URI returned by `inspect` also works in the report address field and with MCP. `python -m model_plan view DIGEST --output report.html` exports an independent, offline report.
 
+## Group layers on the canvas
+
+Open **Recorded U-Net** in the workspace to see how layer stages group the encoder, bottleneck, decoder and output head. Select a layer to inspect its tensors. Switch to **Backward** and choose a saved loss to follow its gradients through the same sections.
+
+For your own graph, give each node a `stage` name. The viewer builds a labeled section around the nodes in each stage. To list a saved graph under **Architectures** in your local workspace, set `provenance.view` to `"architecture"`, run `model-plan import-capture graph.json` and open `model-plan browse` with the same store. This reads a saved graph and requires no model execution.
+
+For a hand-arranged diagram, add a `layout` object to that provenance. Supply a centered box for every node ID in `positions`. Section boxes in `groups` use their top-left corner. The example below positions two nodes side by side.
+
+```json
+{
+  "view": "architecture",
+  "layout": {
+    "width": 520, "height": 160,
+    "positions": {
+      "input": {"x": 115, "y": 90, "width": 140, "height": 40},
+      "head": {"x": 405, "y": 90, "width": 140, "height": 40}
+    },
+    "groups": [
+      {"label": "Input stage", "x": 10, "y": 18, "width": 210, "height": 119},
+      {"label": "Output stage", "x": 299, "y": 18, "width": 210, "height": 119}
+    ]
+  }
+}
+```
+
+On an edge, optional `geometry` gives an ordered list of `[x, y]` points from source to target in the same coordinate space. Use `routeKind` (`edge`, `skip`, `return` or `condition`) for the line style. Use `routeLabel` and `labelAt` to name a connection and place its caption. Backward mode follows the points in reverse and shows the saved gradient status. An incomplete layout falls back to automatic stage grouping.
+
 ## Request a new capture
 
 In a Python environment with PyTorch installed, run the capture command **when you want a new measurement**.
