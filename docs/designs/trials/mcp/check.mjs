@@ -38,6 +38,11 @@ const [, , flag, moduleName, storeFlag, storePath, command, ...args] = process.a
 assert.deepEqual([flag, moduleName, storeFlag, storePath], ['-m', 'model_plan', '--store', ${JSON.stringify(mockStore)}]);
 if (command === 'list') {
   console.log(existsSync(storePath) ? readFileSync(storePath, 'utf8') : JSON.stringify({ captures: [] }));
+} else if (command === 'evidence') {
+  const rows = ${JSON.stringify([mockGraph, mockLayer])};
+  const row = rows.find(row => row.uri === args[0]);
+  assert.ok(row);
+  console.log(JSON.stringify(row));
 } else if (command === 'inspect') {
   assert.equal(args[0], ${JSON.stringify(mockDigest)});
   if (args.length > 1) assert.deepEqual(args.slice(1), ['--layer=encoder.0', '--loss=pixel_mse']);
@@ -61,8 +66,8 @@ try {
       await client.connect(transport);
       assert.equal(client.getNegotiatedProtocolVersion(), version);
       const { tools } = await client.listTools();
-      assert.deepEqual(tools.map(tool => tool.name).sort(), ['capture_unet', 'inspect_capture', 'inspect_model_file', 'list_captures', 'list_model_formats', 'read_evidence']);
-      for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, tool.name !== 'capture_unet');
+      assert.deepEqual(tools.map(tool => tool.name).sort(), ['capture_unet', 'compare_inputs', 'import_bundled_example', 'inspect_capture', 'inspect_model_file', 'list_captures', 'list_model_formats', 'plan_ablation', 'read_evidence', 'run_ablation']);
+      for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, !['capture_unet', 'import_bundled_example', 'plan_ablation', 'run_ablation'].includes(tool.name));
       const capture = tools.find(tool => tool.name === 'capture_unet');
       assert.ok(capture.inputSchema.required.includes('confirm'));
       assert.equal(capture.inputSchema.properties.confirm.const, true);

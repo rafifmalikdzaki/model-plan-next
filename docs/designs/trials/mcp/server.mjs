@@ -1,8 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { McpServer } from '@modelcontextprotocol/server';
-import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { z } from 'zod';
+import { McpServer, serveStdio, z } from './vendor/sdk.mjs';
 import { readCaptureEvidence, registerCaptureTools } from './captures.mjs';
 
 async function readFixture(filename, family) {
@@ -47,7 +45,7 @@ for (const record of distributions.data.records) {
 }
 
 serveStdio(() => {
-  const server = new McpServer({ name: 'model-plan-design-preview', version: '0.1.0' });
+  const server = new McpServer({ name: 'model-plan', version: process.env.MODEL_PLAN_VERSION || 'development' });
   for (const [uri, row] of evidence) {
     const name = row.branches
       ? `distribution-${row.model}-${row.step ?? 'static'}-${row.metric}`

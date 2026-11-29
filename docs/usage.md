@@ -82,14 +82,20 @@ For measurements produced by external instrumentation, `model-plan import-captur
 
 ## Connect an MCP client
 
-Install the locked dependencies with Node.js 22 from the repository root.
+In an environment with the investigation build installed, configure your MCP client to launch `model-plan mcp` over stdio. From this checkout, install with `python -m pip install '.[mcp]'` to include the Node runtime. A system Node 22+ also works with the base package. Add the `capture` extra only if you intend to run probes. For a client that starts in another directory, set an absolute store path shared with your CLI and viewer.
 
-```sh
-npm ci --prefix docs/designs/trials/mcp
-node docs/designs/trials/mcp/server.mjs
+```json
+{
+  "mcpServers": {
+    "model-plan": {
+      "command": "model-plan",
+      "args": ["--store", "/absolute/path/to/captures", "mcp"]
+    }
+  }
+}
 ```
 
-Configure a stdio client with command `node` and the absolute path to `docs/designs/trials/mcp/server.mjs` as its argument. The server uses the active Python environment, the repository’s `.model-plan/venv` if available, or `python3`. Set `MODEL_PLAN_PYTHON` to choose an interpreter and `MODEL_PLAN_STORE` to share a capture directory.
+Replace the example path with your local store. If the client cannot find the command, use the absolute path to the installed executable. To populate an empty store with the public demo, run `model-plan --store /absolute/path/to/captures import-report --bundled`. This extracts the saved measurements from the installed report. Add `--with-replay` to register the published three-arm verification record so viewer, CLI and MCP can open its citations immediately; registration executes zero forwards.
 
 | Tool | Operation |
 | --- | --- |
@@ -98,6 +104,18 @@ Configure a stdio client with command `node` and the absolute path to `docs/desi
 | `inspect_model_file` | Read native metadata by local `path`. Optional `format`, `node`, `tensor`, and `summary` select the reader or evidence to return. |
 | `inspect_capture` | Read a graph or a selected `layer` and `loss` for a `digest`. |
 | `read_evidence` | Resolve the exact URI shown by the viewer or CLI. The same records are available through MCP resources. |
+| `import_bundled_example` | Register the installed U-Net recording in this store. Set `withReplay` to include the saved ablation evidence. |
+| `compare_inputs` | Compare producer activations and consumer-input gradients for a saved merge and loss. |
+| `plan_ablation` | Store a bounded plan for a matched U-Net replay. Uses zero model forwards. |
+| `run_ablation` | Execute the selected plan after a user request and read its arm records. |
 | `capture_unet` | Explicit execution. Requires `{"confirm":true}` on a user's capture request. Optional arguments include `seed`, `checkpoint`, `inputs`, and `targets`. |
 
 Starting the server, listing resources, opening a report, and changing the selected loss only read saved evidence. Run `python -B -S -m unittest discover -s tests -p test_saved_capture.py` to check the recorded tensors, merge gradients and report integrity using the standard library. With the optional readers and pytest installed, `python -m pytest tests` exercises the native formats too. Run `node docs/designs/trials/mcp/check.mjs` to check both supported protocol versions using fixtures and a mock capture process.
+
+## Agent skill and worked investigation
+
+For Codex, copy the [Inspect Model skill](../skills/inspect-model/SKILL.md) from this checkout to `~/.agents/skills/inspect-model`, or to `.agents/skills/inspect-model` in the project where you want to use it. Keep its references and metadata alongside `SKILL.md`. The Python wheel also installs these files under `share/model-plan/skills/inspect-model` in the installation environment.
+
+Try “Use $inspect-model to inspect the final U-Net skip connection. Compare both inputs for cross-entropy and show me the evidence.” The agent can answer from the saved run and preview the matched experiment. Follow the [worked investigation](../skills/inspect-model/references/unet-skip.md) for commands, expected measurements, and the separate execution step.
+
+The [saved verification result](examples/unet-skip-replay.json) contains the measured baseline, both intervention arms, exact evidence URIs, and compute consumed. The decoder intervention changed logits more on this generated image; both interventions preserved every pixel’s predicted class.

@@ -87,3 +87,6 @@ A measured layer has an evidence address that identifies its capture, layer, and
 - [Inspect a capture from the CLI](docs/usage.md#inspect-the-included-capture)
 - [Request a PyTorch U-Net capture with your own weights and inputs](docs/usage.md#request-a-new-capture)
 - [Connect an MCP client](docs/usage.md#connect-an-mcp-client)
+- [Investigate the U-Net skip path with an agent](skills/inspect-model/references/unet-skip.md) · [Install the skill from this checkout](docs/usage.md#agent-skill-and-worked-investigation)
+
+The investigation commands and packaged MCP launcher are available in this checkout. The pinned beta above ships the earlier inspection CLI.

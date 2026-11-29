@@ -1,0 +1,4 @@
+interface:
+  display_name: "Inspect Model"
+  short_description: "Inspect model layers and diagnose branch dependence"
+  default_prompt: "Use $inspect-model to inspect the U-Net skip connection and cite the evidence for your diagnosis."

@@ -4,11 +4,12 @@ import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { ResourceTemplate } from '@modelcontextprotocol/server';
-import { z } from 'zod';
+import { ResourceTemplate, z } from './vendor/sdk.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-const store = resolve(repoRoot, process.env.MODEL_PLAN_STORE || '.model-plan/captures');
+// Direct preview clients historically resolve paths against the repository.
+const cwd = process.env.MODEL_PLAN_WORKDIR || repoRoot;
+const store = resolve(cwd, process.env.MODEL_PLAN_STORE || '.model-plan/captures');
 const launcher = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python';
 const environment = resolve(process.env.VIRTUAL_ENV || resolve(repoRoot, '.model-plan/venv'), launcher);
 const python = process.env.MODEL_PLAN_PYTHON || (existsSync(environment) ? environment : 'python3');
@@ -23,7 +24,7 @@ async function runCli(args) {
   let stdout;
   try {
     ({ stdout } = await runFile(python, ['-m', 'model_plan', '--store', store, ...args], {
-      cwd: repoRoot,
+      cwd,
       timeout: 120_000,
       maxBuffer: 8 * 1024 * 1024,
     }));
@@ -48,16 +49,8 @@ function inspectCapture({ digest, layer, loss }) {
 }
 
 export function readCaptureEvidence(uri) {
-  const match = /^model-plan:\/\/capture\/([a-f0-9]{64})(?:\/layers\/([^/?#]+))?(?:\?loss=([^&#]+))?$/.exec(uri);
-  if (!match) throw new Error('Unknown evidence URI');
-  const [, digest, layer, loss] = match;
-  const result = inspectSchema.safeParse({
-    digest,
-    layer: layer && decodeURIComponent(layer),
-    loss: loss && decodeURIComponent(loss),
-  });
-  if (!result.success) throw new Error('Invalid capture evidence URI');
-  return inspectCapture(result.data);
+  if (!uri.startsWith('model-plan://')) throw new Error('Unknown evidence URI');
+  return runCli(['evidence', uri]);
 }
 
 function jsonTool(handler) {
@@ -99,6 +92,13 @@ export function registerCaptureTools(server) {
     args.push('--', path);
     return runCli(args);
   }));
+  server.registerTool('import_bundled_example', {
+    description: 'Register the packaged U-Net capture in the local store. Set withReplay to also import the saved paired ablation, with zero model forwards.',
+    inputSchema: z.strictObject({ withReplay: z.boolean().optional() }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, jsonTool(({ withReplay }) => runCli(withReplay
+    ? ['import-report', '--bundled', '--with-replay']
+    : ['import-report', '--bundled'])));
   server.registerTool('list_captures', {
     description: 'List saved measured captures and their evidence URIs.',
     inputSchema: z.strictObject({}),
@@ -109,7 +109,40 @@ export function registerCaptureTools(server) {
     inputSchema: inspectSchema,
     annotations: readAnnotations,
   }, jsonTool(inspectCapture));
+
+  const selection = { digest, layer: identifier, loss: identifier };
+  server.registerTool('compare_inputs', {
+    description: 'Compare saved producer activations and consumer-input gradients at a layer for one loss. Returns source, port and exact evidence for each input.',
+    inputSchema: z.strictObject(selection),
+    annotations: readAnnotations,
+  }, jsonTool(({ digest, layer, loss }) => runCli([
+    'compare-inputs', digest, '--layer=' + layer, '--loss=' + loss,
+  ])));
   const localFile = z.string().min(1).max(4096).optional();
+  server.registerTool('plan_ablation', {
+    description: 'Prepare a matched baseline and two input-only ablations for the recorded U-Net. Stores a plan and budget without running any forward passes.',
+    inputSchema: z.strictObject({
+      ...selection,
+      effort: z.enum(['quick', 'standard', 'deep']).optional(),
+      alsoLayer: identifier.optional(),
+      maxForwards: z.int().nonnegative().optional(),
+      gpuHours: z.number().finite().nonnegative().optional(),
+      checkpoint: localFile, inputs: localFile, targets: localFile,
+    }),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, jsonTool(({ digest, layer, loss, effort, alsoLayer, maxForwards, gpuHours, checkpoint, inputs, targets }) => {
+    const args = ['plan-ablation', digest, '--layer=' + layer, '--loss=' + loss];
+    const options = { effort, 'also-layer': alsoLayer, 'max-forwards': maxForwards, 'gpu-hours': gpuHours, checkpoint, inputs, targets };
+    for (const [flag, value] of Object.entries(options)) {
+      if (value !== undefined) args.push('--' + flag + '=' + value);
+    }
+    return runCli(args);
+  }));
+  server.registerTool('run_ablation', {
+    description: 'Execute or resume the approved paired U-Net ablation. Requires an explicit user request and the ID returned by plan_ablation.',
+    inputSchema: z.strictObject({ planId: digest, confirm: z.literal(true) }),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, jsonTool(({ planId }) => runCli(['run-ablation', planId, '--confirm'])));
   server.registerTool('capture_unet', {
     description: 'Only upon a user request, run one CPU forward pass and measure loss gradients. Optional trusted local files specify matching U-Net weights and an input/target pair.',
     inputSchema: z.strictObject({
@@ -121,7 +154,7 @@ export function registerCaptureTools(server) {
     if (Boolean(inputs) !== Boolean(targets)) throw new Error('Supply both inputs and targets');
     const args = ['capture', '--seed', String(seed)];
     for (const [option, path] of Object.entries({checkpoint, inputs, targets})) {
-      if (path) args.push('--' + option, resolve(repoRoot, path));
+      if (path) args.push('--' + option, resolve(cwd, path));
     }
     return runCli(args);
   }));
@@ -146,5 +179,9 @@ export function registerCaptureTools(server) {
   server.registerResource('measured-capture', new ResourceTemplate(base, { list }), jsonMetadata, read);
   server.registerResource('measured-capture-loss', new ResourceTemplate(base + '{?loss}', { list: undefined }), jsonMetadata, read);
   server.registerResource('measured-capture-layer', new ResourceTemplate(base + '/layers/{layer}', { list: undefined }), jsonMetadata, read);
+  server.registerResource('measured-capture-edge', new ResourceTemplate(base + '/edges/{edge}', { list: undefined }), jsonMetadata, read);
+  server.registerResource('measured-capture-edge-loss', new ResourceTemplate(base + '/edges/{edge}{?loss}', { list: undefined }), jsonMetadata, read);
+  server.registerResource('investigation', new ResourceTemplate('model-plan://investigation/{planId}', { list: undefined }), jsonMetadata, read);
+  server.registerResource('investigation-arm', new ResourceTemplate('model-plan://investigation/{planId}/arms/{arm}', { list: undefined }), jsonMetadata, read);
   server.registerResource('measured-capture-layer-loss', new ResourceTemplate(base + '/layers/{layer}{?loss}', { list: undefined }), jsonMetadata, read);
 }
