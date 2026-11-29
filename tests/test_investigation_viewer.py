@@ -9,7 +9,7 @@ from urllib.request import urlopen
 
 from model_plan.file_viewer import investigation_report_html, viewer_server, workspace_docs
 from model_plan.investigation import plan_ablation
-from model_plan.store import import_report
+from model_plan.store import evidence_uri, import_report, save_capture
 
 
 @contextmanager
@@ -47,6 +47,30 @@ class InvestigationViewerTests(unittest.TestCase):
                     fetch(edge.replace("concat1.1", "concat1.4"))
                 unknown.exception.close()
             self.assertEqual(files, sorted(Path(tmp).rglob("*")))
+
+    def test_workspace_discovers_only_saved_architectures_from_its_store(self):
+        record = {
+            "schemaVersion": 1, "kind": "model-plan.runtime-capture", "framework": "Example",
+            "model": "Synthetic <canvas>", "nodes": [{"id": "input", "stage": "stage",
+                "operation": "input", "label": "Input", "inputShapes": [], "outputShape": [2]}],
+            "edges": [], "losses": [], "provenance": {"view": "architecture"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / "captures"
+            excluded = save_capture(store, {**record, "model": "Measured fixture", "provenance": {}})
+            (store / ("0" * 64 + ".json")).write_text("{}")
+            with local_workspace(store) as base:
+                with urlopen(base, timeout=5) as response:
+                    self.assertNotIn('data-architecture="', response.read().decode())
+                digest = save_capture(store, record)
+                href = "/evidence?" + urlencode({"uri": evidence_uri(digest)})
+                with urlopen(base, timeout=5) as response:
+                    page = response.read().decode()
+                self.assertIn(f'<a data-architecture="{digest}" href="{href}">Synthetic &lt;canvas&gt;</a>', page)
+                self.assertNotIn(excluded, page)
+                with urlopen(base + href, timeout=5) as response:
+                    self.assertIn(digest, response.read().decode())
+        self.assertNotIn('data-architecture="', (workspace_docs() / "designs/preview.html").read_text())
 
     def test_replay_arm_has_numeric_metrics_and_citations(self):
         root = "model-plan://investigation/" + "b" * 64

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from .artifacts import inspect_model_file
-from .store import default_store, load_bytes
+from .store import default_store, list_captures, load_bytes
 
 
 def report_html(record: dict | None, *, local: bool = False) -> str:
@@ -118,11 +118,8 @@ def viewer_server(port: int, record: dict | None = None, *, store: Path | None =
     home = home.replace("<html", "<html data-model-plan-local", 1)
     if record is not None:
         home = home.replace('"#model=unet&view=overview"', '"#model=unet&view=overview&panel=model-file"', 1)
+    workspace_paths = {"/", "/docs/designs/preview.html", "/designs/preview.html", "/index.html"}
     pages = {
-        "/": home.encode("utf-8"),
-        "/docs/designs/preview.html": home.encode("utf-8"),
-        "/designs/preview.html": home.encode("utf-8"),
-        "/index.html": home.encode("utf-8"),
         "/model_plan/artifact-view.html": page,
         "/model_plan/capture-view.html": files("model_plan").joinpath("capture-view.html").read_bytes(),
     }
@@ -147,12 +144,24 @@ def viewer_server(port: int, record: dict | None = None, *, store: Path | None =
                 self.send_error(403)
             elif urlsplit(self.path).path == "/evidence":
                 self.show_evidence()
+            elif urlsplit(self.path).path in workspace_paths:
+                self.show_workspace()
             elif urlsplit(self.path).path == "/examples/workspace.png":
                 self.respond(200, "image/png", (docs / "examples/workspace.png").read_bytes())
             elif urlsplit(self.path).path in pages:
                 self.respond(200, "text/html; charset=utf-8", pages[urlsplit(self.path).path])
             else:
                 self.send_error(404)
+
+        def show_workspace(self) -> None:
+            captures = list_captures(store, view="architecture")["captures"]
+            links = []
+            for capture in captures:
+                href = "/evidence?" + urlencode({"uri": capture["uri"]})
+                label = escape(capture["model"] or capture["digest"])
+                links.append(f'<a data-architecture="{capture["digest"]}" href="{escape(href, quote=True)}">{label}</a>')
+            html = home.replace("<!-- saved-architecture-links -->", "".join(links), 1)
+            self.respond(200, "text/html; charset=utf-8", html.encode("utf-8"))
 
         def show_evidence(self) -> None:
             from .investigation import read_evidence

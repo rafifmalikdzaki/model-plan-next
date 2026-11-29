@@ -2502,7 +2502,10 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
 <template id="mp-explorer-template">
   <aside class="mp-explorer" aria-label="Workspace explorer">
     <h2 class="mp-rail-title">Explorer</h2>
-    <div class="mp-rail-content"><p class="mp-rail-label">Architectures</p></div>
+    <div class="mp-rail-content">
+      <p class="mp-rail-label">Architectures</p>
+      <nav class="mp-capture-links mp-architecture-links" aria-label="Saved architectures"><!-- saved-architecture-links --></nav>
+    </div>
     <div class="mp-key-shortcuts" aria-label="Canvas keyboard shortcuts">
       <div>Zoom in / out <span><kbd>+</kbd> <kbd>−</kbd></span></div>
       <div>Fit to view <kbd>0</kbd></div>
@@ -2641,14 +2644,18 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
     links[1].textContent='Open local models…';
     links[3].hidden=true;
   }
-  explorer.querySelector('.mp-rail-content').append(modelNav,captureNav);
+  const architectureNav = explorer.querySelector('.mp-architecture-links');
+  const architectureLinks = [...architectureNav.querySelectorAll('a')];
+  architectureNav.before(modelNav);
+  explorer.querySelector('.mp-rail-content').append(captureNav);
   shell.querySelector('main').prepend(explorer);
   const panel = document.createElement('iframe');
   panel.className = 'mp-file-panel';
   panel.hidden = true;
   shell.querySelector('main').append(panel);
-  const fileLinks = [...captureNav.querySelectorAll('a')];
-  const fileKeys = ['stablehlo','model-file','recorded-unet','capture-file'];
+  const fileLinks = [...captureNav.querySelectorAll('a'), ...architectureLinks];
+  const fileKeys = ['stablehlo','model-file','recorded-unet','capture-file',
+    ...architectureLinks.map(link => 'architecture-' + link.dataset.architecture)];
   const openedFiles = new Map();
   function selectOpenedFile() {
     const record = openedFiles.get(params().get('file'));
@@ -2690,7 +2697,10 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
     const link = event.target.closest('a[href]');
     if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const url = new URL(link.href);
-    const index = fileLinks.findIndex(a => new URL(a.href).pathname === url.pathname && new URL(a.href).origin === url.origin);
+    const index = fileLinks.findIndex(a => {
+      const target = new URL(a.href);
+      return target.origin === url.origin && target.pathname === url.pathname && target.search === url.search;
+    });
     if (index < 0 || (hosted && index===1)) return;
     event.preventDefault();
     const route = new URLSearchParams(workspaceHash.slice(1));
@@ -2893,7 +2903,8 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
     try { hash = addressTarget(address.value); } catch {}
     const query = new URLSearchParams(hash?.slice(1));
     if (!hash || (!isHome(hash) && (!query.has('model') && !query.has('sampleStep') && !query.has('plot'))) ||
-        [...query.keys()].some(key => !acceptedKeys.has(key) && key !== 'home') ||
+        [...query.keys()].some(key => !acceptedKeys.has(key) &&
+          !(key === 'panel' && architectureLinks.includes(fileLinks[fileKeys.indexOf(query.get('panel'))]))) ||
         (query.has('model') && !modelIsKnown(query.get('model'))) ||
         (query.has('plotModel') && !modelIsKnown(query.get('plotModel'))) ||
         (query.has('plot') && !['histogram','ecdf','box'].includes(query.get('plot')))) {
@@ -3007,6 +3018,9 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
 
 <style>
 .mp-capture-links{border-top:1px solid var(--mp-border);margin:12px 0 4px;padding:8px}
+.mp-architecture-links{border:0;margin:3px 0 0;padding:0}
+.mp-architecture-links:empty{display:none}
+.mp-architecture-links a{overflow-wrap:anywhere}
 .mp-capture-links .mp-rail-label{margin:0 0 4px}
 .mp-capture-links a,#mp-landing .mp-real-example{display:inline-flex;align-items:center;min-height:32px;text-decoration:none;color:var(--mp-link);font:500 13px/1.3 Inter,sans-serif;padding:4px 8px;border-radius:4px}
 .mp-capture-links a{display:flex}.mp-capture-links a:hover,#mp-landing .mp-real-example:hover{background:var(--mp-glow);outline:1px solid var(--mp-accent)}
