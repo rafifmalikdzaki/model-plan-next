@@ -302,6 +302,7 @@ h1 { font-size: 24px; letter-spacing: -.035em; }
 .edge.gradient { stroke: var(--active); stroke-width: 1.9; }
 .edge.disconnected { stroke-dasharray: 3 5; opacity: .62; }
 .edge.missing { stroke-dasharray: 2 3 7 3; opacity: .72; }
+.edge.route-step { stroke-width: 3.5; opacity: 1; }
 .edge-note {
   pointer-events: none; fill: var(--muted); font: 10px var(--mono);
   paint-order: stroke fill; stroke: var(--canvas); stroke-width: 4; stroke-linejoin: round;
@@ -347,6 +348,13 @@ h1 { font-size: 24px; letter-spacing: -.035em; }
 .edge-list { display: grid; gap: 6px; padding: 0; list-style: none; font-size: 12px; }
 .edge-list li { padding-bottom: 6px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .edge-list span { color: var(--muted); font-family: var(--mono); }
+.route-context, .route-empty { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.route-group { margin-top: 10px; }
+.route-group h4 { margin: 0 0 5px; font-size: 12px; }
+.route-group ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.route-option { display: block; width: 100%; padding: 6px 8px; text-align: left; overflow-wrap: anywhere; }
+.route-option.is-visited { border-color: var(--accent); background: var(--tint); }
+.route-option small { display: block; color: var(--muted); font: 10px/1.4 var(--mono); }
 .capture-root { align-self: flex-start; }
 @media (min-width: 681px) and (min-height: 550px) {
   body { height: 100dvh; display: flex; flex-direction: column; }
@@ -460,13 +468,17 @@ h1 { font-size: 24px; letter-spacing: -.035em; }
       <section><h3>Tensor shapes</h3><dl class="shape-list" id="shapes"></dl></section>
       <section id="distribution"></section>
       <section id="summary"></section>
+      <section id="connections" aria-labelledby="route-title">
+        <h3 id="route-title" tabindex="-1">Follow a route</h3>
+        <p class="route-context" id="route-context"></p>
+        <div id="route-branches"></div>
+      </section>
       <section class="properties" aria-label="Layer properties">
         <details id="tensor-properties" open><summary>Tensor details</summary><dl class="shape-list" id="tensor-details"></dl></details>
         <details id="op-properties"><summary>Operation settings</summary><dl class="shape-list" id="op-details"></dl></details>
         <details id="parameter-properties"><summary>Parameters</summary><dl class="shape-list" id="parameter-details"></dl></details>
         <details id="linked-properties" open><summary>Producers and consumers</summary><ul class="edge-list" id="linked-layers"></ul></details>
       </section>
-      <section id="connections" hidden><h3>Gradient routes</h3><ul class="edge-list" id="edge-list"></ul></section>
     </aside>
   </div>
 </main>
@@ -486,6 +498,7 @@ const routes = [];
 let current, selection, lossId, embeddedDigest, backward = false, importRevision = 0;
 let plotPosition = "side", dockOpen = true, frameRequest = 0, zoomMode = "natural";
 let chartType = "histogram";
+let routeStep;
 
 function element(tag, parent, content) {
   const el = document.createElement(tag);
@@ -702,8 +715,9 @@ function showSignal() {
   byId("layer-title").animate([{opacity:.55},{opacity:1}],{duration:160});
 }
 
-function chooseLayer(id, graphFocus = false) {
+function chooseLayer(id, graphFocus = false, edgeId) {
   selection = id;
+  routeStep = edgeId;
   status("");
   refresh();
   revealLayer();
@@ -803,6 +817,7 @@ function drawRoutes() {
     const geometry = edgeRoute(a, b, source, target, backward, skip);
     route.setAttribute("d", geometry.d);
     route.setAttribute("class", `edge ${style}`);
+    route.classList.toggle("route-step", edge.id === routeStep);
     route.setAttribute("marker-end", `url(#arrow-${style})`);
     route.dataset.gradientStatus = backward ? state : "forward";
     const description = !backward ? `${referenceLabel(source)} → ${referenceLabel(target)}` :
@@ -1083,17 +1098,61 @@ function refreshInspector() {
 
   const incident = routes.filter(({edge}) => edge.source === node.id || edge.target === node.id);
   updateProperties(node, incident);
-  const list = byId("edge-list");
-  list.replaceChildren();
-  byId("connections").hidden = !backward;
-  if (backward) {
-    for (const {edge, source, target} of incident) {
-      const gradient = gradientFor(edge, lossId);
-      const state = summaryState(gradient);
-      const item = element("li", list, `${referenceLabel(target)} → ${referenceLabel(source)} `);
-      element("span", item, state === "available" ? `RMS ${magnitude(gradient.rms)}` : routeStatus(state));
+  renderRouteBranches(node, incident, loss);
+}
+
+function renderRouteBranches(node, incident, loss) {
+  const context = backward && loss
+    ? `Backward gradients · ${loss.label} = ${magnitude(loss.value)}`
+    : "Forward tensor flow";
+  byId("route-context").textContent = context;
+  const branches = byId("route-branches");
+  branches.replaceChildren();
+  if (!incident.length) {
+    element("p", branches, "No connected tensor routes.").className = "route-empty";
+    return;
+  }
+  const incoming = [];
+  const outgoing = [];
+  for (const {edge, source, target, skip} of incident) {
+    const from = backward ? target : source;
+    const to = backward ? source : target;
+    const branch = {edge, from, to, skip};
+    if (to.id === node.id) incoming.push(branch);
+    if (from.id === node.id) outgoing.push(branch);
+  }
+  for (const [direction, options] of [["Outgoing", outgoing], ["Incoming", incoming]]) {
+    const group = element("div", branches);
+    group.className = "route-group";
+    element("h4", group, direction);
+    if (!options.length) {
+      element("p", group, `No ${direction.toLowerCase()} routes.`).className = "route-empty";
+      continue;
     }
-    if (!incident.length) element("li", list, "No connected tensor routes.");
+    const list = element("ul", group);
+    for (const {edge, from, to, skip} of options) {
+      const related = direction === "Incoming" ? from : to;
+      const item = element("li", list);
+      const button = element("button", item);
+      button.type = "button";
+      button.className = "route-option";
+      button.classList.toggle("is-visited", edge.id === routeStep);
+      const label = direction === "Incoming" ? `From ${referenceLabel(related)}` : `To ${referenceLabel(related)}`;
+      element("span", button, label);
+      const details = [`Input ${edge.inputIndex}`];
+      if (skip) details.push("Skip");
+      if (backward) {
+        const gradient = gradientFor(edge, lossId);
+        const state = summaryState(gradient);
+        details.push(state === "available" ? `RMS ${magnitude(gradient.rms)}` : routeStatus(state));
+      }
+      if (edge.id === routeStep) details.push("Last step");
+      element("small", button, details.join(" · "));
+      button.addEventListener("click", () => {
+        chooseLayer(related.id, false, edge.id);
+        byId("route-title").focus();
+      });
+    }
   }
 }
 
@@ -1132,6 +1191,7 @@ function followAddress(value) {
   try {
     if (!current) fail("Open the matching capture JSON to resolve this evidence address.");
     const {node, loss} = parseAddress(value);
+    routeStep = undefined;
     selection = node ?? (loss ? current.losses.get(loss).root : current.nodes.keys().next().value);
     lossId = loss ?? current.losses.keys().next().value;
     backward = Boolean(loss);
@@ -1180,6 +1240,7 @@ function loadCapture(capture, digest, requested = location.hash.slice(1)) {
   const labelCounts = new Map();
   for (const node of validated.nodes.values()) labelCounts.set(node.label, (labelCounts.get(node.label) ?? 0) + 1);
   current = {...validated, digest, labelCounts};
+  routeStep = undefined;
   selection = current.nodes.keys().next().value;
   lossId = current.losses.keys().next().value;
   backward = false;
