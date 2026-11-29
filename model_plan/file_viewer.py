@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import stat
 import tempfile
 import sysconfig
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
+from threading import Lock
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from .artifacts import inspect_model_file
-from .store import default_store, load_bytes
+from .store import DIGEST, default_store, evidence_uri, load_bytes, load_capture
 
 
 def report_html(record: dict | None, *, local: bool = False) -> str:
@@ -110,6 +113,13 @@ td{{font-variant-numeric:tabular-nums}}th:first-child,caption{{text-align:left}}
 </main></body></html>"""
 
 
+def _capture_stamp(path: Path) -> tuple[int, int, int, int, int] | None:
+    info = path.stat(follow_symlinks=False)
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 def viewer_server(port: int, record: dict | None = None, *, store: Path | None = None) -> ThreadingHTTPServer:
     store = default_store() if store is None else store
     page = report_html(record, local=True).encode("utf-8")
@@ -118,11 +128,8 @@ def viewer_server(port: int, record: dict | None = None, *, store: Path | None =
     home = home.replace("<html", "<html data-model-plan-local", 1)
     if record is not None:
         home = home.replace('"#model=unet&view=overview"', '"#model=unet&view=overview&panel=model-file"', 1)
+    workspace_paths = {"/", "/docs/designs/preview.html", "/designs/preview.html", "/index.html"}
     pages = {
-        "/": home.encode("utf-8"),
-        "/docs/designs/preview.html": home.encode("utf-8"),
-        "/designs/preview.html": home.encode("utf-8"),
-        "/index.html": home.encode("utf-8"),
         "/model_plan/artifact-view.html": page,
         "/model_plan/capture-view.html": files("model_plan").joinpath("capture-view.html").read_bytes(),
     }
@@ -131,6 +138,44 @@ def viewer_server(port: int, record: dict | None = None, *, store: Path | None =
 
     for path in ("/model_plan/capture-view.html", "/examples/pytorch-unet.html"):
         pages[path] = pages[path].replace(b"<html ", b"<html data-model-plan-local ", 1)
+
+    architecture_cache: dict[str, tuple[tuple[int, int, int, int, int], str | None]] = {}
+    architecture_lock = Lock()
+
+    def architecture_links() -> str:
+        with architecture_lock:
+            links = []
+            seen = set()
+            for path in sorted(store.glob("*.json")):
+                digest = path.stem
+                if not DIGEST.fullmatch(digest):
+                    continue
+                try:
+                    stamp = _capture_stamp(path)
+                    if stamp is None:
+                        continue
+                    cached = architecture_cache.get(digest)
+                    if cached is None or cached[0] != stamp:
+                        model = None
+                        try:
+                            capture = load_capture(store, digest)
+                            if capture["provenance"].get("view") == "architecture":
+                                model = re.sub(r"[\ud800-\udfff]", "\ufffd", capture["model"]) or digest
+                        except (ValueError, OverflowError, RecursionError):
+                            pass
+                        if _capture_stamp(path) != stamp:
+                            continue
+                        cached = architecture_cache[digest] = stamp, model
+                    seen.add(digest)
+                    model = cached[1]
+                    if model is not None:
+                        href = "/evidence?" + urlencode({"uri": evidence_uri(digest)})
+                        links.append(f'<a data-architecture="{digest}" href="{escape(href, quote=True)}">{escape(model)}</a>')
+                except OSError:
+                    continue
+            for digest in architecture_cache.keys() - seen:
+                del architecture_cache[digest]
+            return "".join(links)
 
     class Handler(BaseHTTPRequestHandler):
         def respond(self, status: int, mime: str, data: bytes) -> None:
@@ -147,12 +192,18 @@ def viewer_server(port: int, record: dict | None = None, *, store: Path | None =
                 self.send_error(403)
             elif urlsplit(self.path).path == "/evidence":
                 self.show_evidence()
+            elif urlsplit(self.path).path in workspace_paths:
+                self.show_workspace()
             elif urlsplit(self.path).path == "/examples/workspace.png":
                 self.respond(200, "image/png", (docs / "examples/workspace.png").read_bytes())
             elif urlsplit(self.path).path in pages:
                 self.respond(200, "text/html; charset=utf-8", pages[urlsplit(self.path).path])
             else:
                 self.send_error(404)
+
+        def show_workspace(self) -> None:
+            html = home.replace("<!-- saved-architecture-links -->", architecture_links(), 1)
+            self.respond(200, "text/html; charset=utf-8", html.encode("utf-8"))
 
         def show_evidence(self) -> None:
             from .investigation import read_evidence
