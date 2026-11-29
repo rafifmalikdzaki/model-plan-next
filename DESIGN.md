@@ -100,3 +100,23 @@ Tabs have rounded upper corners. Controls, readouts and address fields use small
 - **Do** place branch labels, units and counts beside the comparison.
 - **Don't** render missing measurements as zero.
 - **Don't** present teaching fixtures as observed model behavior.
+
+## Reference component decisions
+
+The Floorplan viewer and its nine UI modules informed this review. Model Plan follows the sequence from orientation to selection to evidence. A graph card represents an operation, its ports represent tensor inputs, and a backward trace belongs to one selected loss.
+
+| Reference component family | Model Plan decision |
+| --- | --- |
+| Project header, board context, breadcrumbs, Up and history | The model explorer establishes scope. The breadcrumb returns to the parent graph and restores its camera. Back and Forward navigate view history. |
+| Stage, columns, nested cards, connectors, ports and hover details | Use the infinite canvas for the architecture atlas. Group operations by model stage. Show input identity at a merge and highlight neighboring routes on hover or keyboard focus. Use the inspector for long descriptions. |
+| Camera, semantic zoom, selection and focus | Drag to pan, pinch at a point to zoom, or use Fit to recover. Low-zoom labels and an operation key keep small nodes selectable. A brief pulse shows route direction; reduced-motion users retain arrows and selection outlines. |
+| Detail panel, resize handle, hide action and mobile sheet | The atlas inspector can be resized on desktop and stacks below the map on small screens. The recorded capture adds a collapsible inspector and a choice of anchored or docked plots. |
+| Global search, results palette, node/edge/background menus | Use Find in atlas or the slash key to locate a model, block, or operation and center it on the canvas. Selection actions offer centering, copying its link, and distributions for applicable branches. The native file explorer filters operations and tensors. |
+| Relationship filter, legend, guided flows and playback | Keep branch labels and wiring visible while switching Forward or Backward. Selecting a saved loss identifies disconnected routes. Follow a route steps through actual incoming or outgoing branches, retains the selected loss, and exposes per-edge RMS or disconnection. |
+| Glossary and technical-detail toggle | Put tensor dimensions, units, gradient definitions and sample provenance beside their evidence. Use disclosure for operation settings and parameter details. |
+| Health findings, dismissals, recent work and change overlays | Show measured zeros, missing records and disconnected paths separately. Reserve model-health verdicts and change badges for investigations with comparable runs and linked evidence. |
+| Screens lens and planning blueprint | Offer model overview, block detail and tensor distributions as entry points. Identify teaching diagrams, imported file metadata and recorded passes explicitly. |
+| Start-here tour and guided highlights | Put the walkthrough on the public introduction. Local launches open the workspace directly. A reader can revisit the recorded example without running a model. |
+| Contextual Ask, reference chips, engine choice, progress and answers | Use stable evidence addresses and MCP reads for agent context. A future in-workspace investigation would need explicit execution controls, compute accounting and approval handling. |
+| Export options, dialogs, toasts, loading and empty states | Share a view address or export an offline HTML report. Show copy confirmation, file-read status, unavailable evidence and recovery actions at the relevant control. |
+| Theme switch, shortcut hints and cloud promotion | Preserve system/light/dark choices and discoverable keyboard controls. The local inspection workflow requires no account or hosted upload. |

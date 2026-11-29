@@ -552,6 +552,8 @@ function renderGraph(){
     }
     svg('title',{},g,n.name+' · '+n.detail);
     svg('rect',{x:n.x,y:n.y,width:n.w,height:nodeHeight,rx:5},g);
+    const accent=n.id==='block'||n.id==='merge'?'var(--mp-accent)':palette[current.routes.find(r=>r.to===n.id||r.from===n.id)?.color]||'var(--mp-wire)';
+    svg('line',{x1:n.x+10,x2:n.x+30,y1:n.y+5,y2:n.y+5,stroke:accent,'stroke-width':2,'stroke-linecap':'round'},g);
     svg('text',{x:n.x+10,y:n.y+(short?21:25),class:'name'},g,n.name);
     svg('text',{x:n.x+10,y:n.y+(short?40:45),class:'sub'},g,n.detail);
     if(detail){
@@ -570,17 +572,23 @@ function renderGraph(){
   }
   resizeGraph(false);
 }
-function resizeGraph(center=false){
+let panX=0,panY=0;
+function panTo(x,y){
+  panX=x;panY=y;
+  graph.style.translate=x+'px '+y+'px';
+  viewport.style.backgroundPosition=x+'px '+y+'px';
+  placeAtlasPlot();
+}
+function resizeGraph(){
   const d=diagram(), width=d.width??940,height=d.height??350;
   const viewportWidth=viewport.clientWidth,viewportHeight=viewport.clientHeight;
   if(!viewportWidth)return;
   const fit=Math.min(viewportWidth/width,viewportHeight/height);
   const start=phone.matches&&!isNarrow()?Math.max(.78,fit):fit;
   const scale=start*state.zoom;
-  const top=Math.max(0,(viewportHeight-height*scale)/2);viewport.classList.toggle('can-pan',width*scale>viewportWidth+1||height*scale>viewportHeight+1);
-  const regionX=(viewport.scrollLeft+viewportWidth/2)/(graph.clientWidth||width);
   graph.style.width=width*scale+'px';graph.style.height=height*scale+'px';
-  graph.style.marginTop=top+'px';
+  graph.style.left=(viewportWidth-width*scale)/2+'px';
+  graph.style.top=(viewportHeight-height*scale)/2+'px';
   const compact=scale<.74, outline=scale<.56;
   graph.classList.toggle('compact',compact);
   const key=document.getElementById('map-key');
@@ -606,13 +614,14 @@ function resizeGraph(center=false){
       jump.onclick=()=>{
         state.zoom=Math.min(2.5,1.02/start);
         resizeGraph();save(false);
-        node.scrollIntoView({block:'nearest',inline:'center'});
+        const n=node.getBoundingClientRect(),v=viewport.getBoundingClientRect();
+        panTo(panX+v.left+(v.width-n.width)/2-n.left,panY+v.top+(v.height-n.height)/2-n.top);
         viewport.focus({preventScroll:true});
       };
       key.append(jump);
     }
   });
-  if(center)viewport.scrollLeft=Math.max(0,regionX*graph.clientWidth-viewportWidth/2);
+
   $('zoom').value=Math.round(scale*100)+'%';
   placeAtlasPlot();
 }
@@ -641,11 +650,50 @@ function selectOperation(id){
   save(false);
   return getState();
 }
+function centerAtlasOperation(op){
+  const selected=graph.querySelector('[data-node="'+CSS.escape(op)+'"]');
+  if(!selected)return;
+  const box=selected.getBoundingClientRect(),canvas=viewport.getBoundingClientRect();
+  panTo(panX+canvas.left+(canvas.width-box.width)/2-box.left,panY+canvas.top+(canvas.height-box.height)/2-box.top);
+  selected.focus({preventScroll:true});
+  signalRoutes(op);
+}
+
+function operationActions(header,operation,selectedRoute){
+  const menu=appendText(header,'details');
+  menu.className='mp-op-actions';
+  const toggle=appendText(menu,'summary','•••');
+  toggle.setAttribute('aria-label','Actions for '+operation.name);
+  toggle.title='Operation actions';
+  const choices=appendText(menu,'div');
+  const action=(label,run)=>{
+    const button=appendText(choices,'button',label);button.type='button';
+    button.onclick=()=>{menu.open=false;toggle.focus({preventScroll:true});run();};
+  };
+  action('Center on canvas',()=>centerAtlasOperation(operation.id));
+  action('Copy selection link',async()=>{
+    const url=location.href.split('#')[0]+hash();
+    try{
+      await navigator.clipboard.writeText(url);
+      const feedback=appendText(header,'span','Link copied');
+      feedback.className='mp-copy-feedback';feedback.setAttribute('role','status');
+      setTimeout(()=>feedback.remove(),1600);
+    }catch{$('share').click();}
+  });
+  if(state.model==='unet' && (['encoder_skip','decoder_upsample'].includes(selectedRoute?.port)||operation.id==='up')){
+    action('Compare branch distributions',()=>window.modelPlanPlots.open({model:'unet',metric:state.direction==='backward'?'gradient':'activation',step:1000}));
+  }
+  menu.onkeydown=event=>{
+    if(event.key==='Escape'&&menu.open){event.preventDefault();menu.open=false;toggle.focus();}
+  };
+}
 function appendOperationInfo(inspector,operation,selectedRoute){
   const current=active(), byId=new Map(current.nodes.map(n=>[n.id,n]));
   const section=appendText(inspector,'section');
   section.className='atlas-wiring';
-  appendText(section,'h2',operationSelection?operation.name:'Wiring');
+  const header=appendText(section,'div');header.className='mp-op-header';
+  appendText(header,'h2',operationSelection?operation.name:'Wiring');
+  operationActions(header,operation,selectedRoute);
   const detail=appendText(section,'p',operationSelection?operation.detail:operation.name+' · '+operation.detail);
   detail.className='explain';
   if(selectedRoute){
@@ -829,7 +877,7 @@ function paint({full=true,focus=false}={}){
     $('paper').href='https://arxiv.org/abs/'+info.paper;
     $('paper').textContent=info.name+' architecture paper';
     $('open-comparison').hidden=!inU;
-    viewport.scrollLeft=0;viewport.scrollTop=0;
+    panTo(0,0);
     renderGraph();
   }
   paintDirection();
@@ -841,7 +889,7 @@ function openBlock(focus=false){
   if(state.view==='block')return getState();
   operationSelection=null;
   const anchor=blockCenter();
-  parentCamera={model:state.model,zoom:state.zoom,x:viewport.scrollLeft,y:viewport.scrollTop};
+  parentCamera={model:state.model,zoom:state.zoom,x:panX,y:panY};
   state={...state,view:'block',zoom:1,port:state.port??standardPort()};
   paint({focus:focus===true});moveView(.82,anchor);save(true);return getState();
 }
@@ -851,7 +899,7 @@ function openOverview(focus=false){
   const camera=parentCamera?.model===state.model?parentCamera:null;
   state={...state,view:'overview',zoom:camera?.zoom??1};
   paint({focus:focus===true});
-  if(camera){viewport.scrollLeft=camera.x;viewport.scrollTop=camera.y;}
+  if(camera)panTo(camera.x,camera.y);
   parentCamera=null;moveView(1.12,blockCenter());save(true);return getState();
 }
 function selectPort(port){
@@ -880,8 +928,7 @@ function zoomBy(amount,point){
   const x=(anchor.x-before.left)/before.width,y=(anchor.y-before.top)/before.height;
   state.zoom=Math.max(.45,Math.min(2.5,state.zoom+amount));
   resizeGraph();const after=graph.getBoundingClientRect();
-  viewport.scrollLeft+=after.left+x*after.width-anchor.x;
-  viewport.scrollTop+=after.top+y*after.height-anchor.y;
+  panTo(panX+anchor.x-after.left-x*after.width,panY+anchor.y-after.top-y*after.height);
   if(!point&&after.width)moveView(before.width/after.width,anchor);
   save(false);
   return getState();
@@ -890,7 +937,7 @@ function fit(){
   const d=diagram();
   const fitScale=Math.min(viewport.clientWidth/(d.width??940),viewport.clientHeight/(d.height??350));
   state.zoom=phone.matches&&!isNarrow()?Math.min(1,fitScale/.78):1;
-  resizeGraph();viewport.scrollLeft=0;viewport.scrollTop=0;save(false);
+  panTo(0,0);resizeGraph();save(false);
   return getState();
 }
 function hash(){
@@ -929,7 +976,10 @@ $('minus').onclick=()=>zoomBy(-.15);
 $('plus').onclick=()=>zoomBy(.15);
 $('fit').onclick=fit;
 viewport.addEventListener('wheel',ev=>{
-  if(!ev.ctrlKey && !ev.metaKey)return;
+  if(!ev.ctrlKey && !ev.metaKey){
+    ev.preventDefault();const unit=ev.deltaMode===1?16:ev.deltaMode===2?viewport.clientHeight:1;
+    panTo(panX-unit*ev.deltaX,panY-unit*ev.deltaY);return;
+  }
   ev.preventDefault();zoomBy(state.zoom*(Math.exp(-Math.max(-100,Math.min(100,ev.deltaY))*.008)-1),{x:ev.clientX,y:ev.clientY});
 },{passive:false});
 viewport.addEventListener('keydown',ev=>{
@@ -955,13 +1005,39 @@ $('copyLink').onclick=async()=>{
 };
 phone.addEventListener('change',()=>{renderGraph();paintDirection();paintInspector();});
 new ResizeObserver(()=>resizeGraph()).observe(viewport);
-let drag=null;
+const pointers=new Map();
+const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+let moved=false;
 viewport.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('[role=button],button')||!viewport.classList.contains('can-pan'))return;
-  drag=[e.clientX,e.clientY,viewport.scrollLeft,viewport.scrollTop];viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');
+  if(e.button!==0&&e.button!==1)return;
+  if(!pointers.size)moved=false;
+  const point={x:e.clientX,y:e.clientY};
+  pointers.set(e.pointerId,{...point,start:point});
+  if(pointers.size===2)moved=true;
+  // Capture on the hit element so a stationary tap still selects its node.
+  e.target.setPointerCapture(e.pointerId);
 });
-viewport.addEventListener('pointermove',e=>{if(drag){viewport.scrollLeft=drag[2]+drag[0]-e.clientX;viewport.scrollTop=drag[3]+drag[1]-e.clientY;}});
-viewport.addEventListener('lostpointercapture',()=>{drag=null;viewport.classList.remove('dragging');});
+viewport.addEventListener('pointermove',e=>{
+  const old=pointers.get(e.pointerId);if(!old)return;
+  const point={x:e.clientX,y:e.clientY},other=[...pointers].find(([id])=>id!==e.pointerId)?.[1];
+  if(!moved && Math.hypot(point.x-old.start.x,point.y-old.start.y)<4)return;
+  moved=true;viewport.classList.add('dragging');
+  if(other){
+    const prev=midpoint(old,other),next=midpoint(point,other);
+    const span=Math.hypot(old.x-other.x,old.y-other.y);
+    if(span>1)zoomBy(state.zoom*(Math.hypot(point.x-other.x,point.y-other.y)/span-1),prev);
+    panTo(panX+next.x-prev.x,panY+next.y-prev.y);
+  }else panTo(panX+point.x-old.x,panY+point.y-old.y);
+  pointers.set(e.pointerId,{...point,start:old.start});
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(event,e=>{
+  pointers.delete(e.pointerId);if(!pointers.size)viewport.classList.remove('dragging');
+});
+viewport.addEventListener('click',e=>{if(moved && e.detail){e.preventDefault();e.stopImmediatePropagation();} },true);
+viewport.addEventListener('keydown',e=>{
+  const offset={ArrowLeft:[64,0],ArrowRight:[-64,0],ArrowUp:[0,64],ArrowDown:[0,-64]}[e.key];
+  if(offset){e.preventDefault();panTo(panX+offset[0],panY+offset[1]);}
+});
 window.addEventListener('popstate',restore);
 window.modelPlanViewer={getState,openBlock,openOverview,selectPort,selectOperation,setDirection,selectModel,fit,zoomBy};
 restore();
@@ -2416,11 +2492,18 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
         <input type="text" id="mp-address" aria-label="Model Plan address" autocomplete="off" spellcheck="false" aria-describedby="mp-address-error">
         <span class="mp-address-error" id="mp-address-error" role="status" hidden></span>
       </form>
+      <button type="button" id="mp-find" aria-label="Find a model or operation" aria-haspopup="dialog" aria-controls="mp-find-dialog" title="Find a model or operation (/)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg><span>Find in atlas</span><kbd>/</kbd></button>
       <button type="button" id="mp-extension" title="Open plots" aria-label="Open plots"></button>
       <button type="button" id="mp-chrome-theme" data-mp-theme-toggle></button>
     </div>
   </header>
 </div>
+<dialog id="mp-find-dialog" aria-labelledby="mp-find-label">
+  <div class="mp-find-head"><label for="mp-find-input" id="mp-find-label">Find in architecture atlas</label><button type="button" id="mp-find-close" aria-label="Close search">Close</button></div>
+  <input type="search" id="mp-find-input" autocomplete="off" spellcheck="false" placeholder="Model, block, or operation…" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="mp-find-results">
+  <div id="mp-find-results" role="listbox" aria-label="Matching models and operations"></div>
+  <p id="mp-find-status" role="status"></p>
+</dialog>
 <template id="mp-explorer-template">
   <aside class="mp-explorer" aria-label="Workspace explorer">
     <h2 class="mp-rail-title">Explorer</h2>
@@ -2781,7 +2864,12 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
     if (location.hash !== hash) history.pushState(null, '', hash);
     restoreRoute();
   }
-  function home() { location.href = document.documentElement.hasAttribute('data-model-plan-local') ? '/index.html' : '../index.html'; }
+  function home() {
+    if(document.documentElement.hasAttribute('data-model-plan-local')){
+      const current=viewer.getState();
+      navigate('#'+new URLSearchParams({model:current.model,view:'overview',d:current.direction}));
+    }else location.href='../index.html';
+  }
   function openWorkspace(model) {
     if (model !== undefined && !modelIsKnown(model)) return;
     const previous = new URLSearchParams(workspaceHash.slice(1));
@@ -2837,6 +2925,82 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
   address.addEventListener('blur', resetAddress);
   id('mp-back').onclick = () => history.back();
   id('mp-forward').onclick = () => history.forward();
+  const findDialog = id('mp-find-dialog');
+  const findInput = id('mp-find-input');
+  const findList = id('mp-find-results');
+  const findEntries = [];
+  const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g,'');
+  for (const [model, info] of Object.entries(modelInfo)) {
+    findEntries.push({model, view:'overview', name:info.name, context:info.tag});
+    for (const view of ['overview','block']) {
+      if(view === 'block') findEntries.push({model,view,name:info.block,context:info.name});
+      for (const op of diagrams[model][view].nodes) {
+        findEntries.push({model,view,op:op.id,name:op.name,detail:op.detail,
+          context:info.name + ' / ' + (view === 'overview' ? 'Overview' : info.block)});
+      }
+    }
+  }
+  let findRows = [], findIndex = 0;
+  function highlightResult(index) {
+    findIndex = index;
+    [...findList.children].forEach((row,i) => row.setAttribute('aria-selected',String(i === index)));
+    const row = findList.children[index];
+    if(row){
+      findInput.setAttribute('aria-activedescendant',row.id);
+      row.scrollIntoView({block:'nearest'});
+    }else findInput.removeAttribute('aria-activedescendant');
+  }
+  function renderFind() {
+    const terms = findInput.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+    findRows = findEntries.filter(entry => {
+      if(!terms.length) return !entry.op;
+      const searchable = normalize([entry.name,entry.model,entry.context,entry.detail || '',entry.op || ''].join(' '));
+      return terms.every(term=>searchable.includes(term));
+    }).sort((a,b)=>Number(normalize(b.name).startsWith(terms[0] || ''))-Number(normalize(a.name).startsWith(terms[0] || '')));
+    findList.replaceChildren();
+    findRows.forEach((entry,i)=>{
+      const row=document.createElement('div');
+      row.id='mp-find-row-'+i;
+      row.setAttribute('role','option');
+      const name=document.createElement('strong'),context=document.createElement('small');
+      name.textContent=entry.name;context.textContent=entry.context;
+      row.append(name,context);
+      row.onpointerdown=e=>e.preventDefault();
+      row.onclick=()=>goToResult(i);
+      findList.append(row);
+    });
+    highlightResult(0);
+    id('mp-find-status').textContent=findRows.length ? findRows.length+' matches' : 'No matching models or operations.';
+  }
+  function goToResult(i) {
+    const entry=findRows[i];
+    if(!entry)return;
+    findDialog.close();
+    const query=new URLSearchParams({model:entry.model,view:entry.view,d:viewer.getState().direction});
+    if(entry.op)query.set('op',entry.op);
+    navigate('#'+query);
+    if(!entry.op){id('title').focus({preventScroll:true});return;}
+    centerAtlasOperation(entry.op);
+  }
+  function openFinder(){
+    if(findDialog.open)return;
+    findInput.value='';
+    findDialog.showModal();renderFind();findInput.focus();
+  }
+  id('mp-find').onclick=openFinder;
+  id('mp-find-close').onclick=()=>findDialog.close();
+  findInput.addEventListener('input',renderFind);
+  findInput.addEventListener('keydown',event=>{
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+      event.preventDefault();
+      if(findRows.length)highlightResult((findIndex+(event.key==='ArrowDown'?1:-1)+findRows.length)%findRows.length);
+    }else if(event.key==='Enter'){event.preventDefault();goToResult(findIndex);}
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='/' || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') ||
+       event.target.closest?.('input, textarea, select, [contenteditable=true]'))return;
+    event.preventDefault();openFinder();
+  });
   id('mp-tab-home').onclick = home;
   id('mp-tab-workspace').onclick = () => openWorkspace();
   id('mp-extension').onclick = () => openPlots();
@@ -2868,6 +3032,70 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
 <style>
 #graph .signal-trace{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:9 120;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){#graph .node rect,#graph .port .halo{transition:fill .12s,stroke .12s,stroke-width .12s}}
+</style>
+<style>
+#mp-frame #viewport{position:relative;overflow:clip;touch-action:none;cursor:grab;overscroll-behavior:contain}
+#mp-frame #viewport.dragging{cursor:grabbing}
+#mp-frame #graph{position:absolute;margin:0;max-width:none;max-height:none;user-select:none}
+@media(min-width:961px) and (min-height:520px){
+ #mp-frame>.shell>main{height:calc(100dvh - var(--chrome-height,83px));min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+ #mp-frame .mp-explorer,#mp-frame .mp-properties{overflow:auto;min-height:0}
+ #mp-frame .workbench,#mp-frame .graphArea{display:flex;flex-direction:column;min-height:0}
+ #mp-frame .layout{flex:1;min-height:0}
+ #mp-frame #viewport{flex:1;height:auto;min-height:0}
+ #mp-frame .tools,#mp-frame .legend,#mp-frame .map-key{flex:none}
+}
+@media(max-width:960px){#mp-frame .graphArea,#mp-frame .workbench,#mp-frame .layout{min-width:0}#mp-frame #viewport{height:clamp(300px,57dvh,640px)}}
+</style>
+<script>
+const chromeBar=document.getElementById('mp-chrome');
+new ResizeObserver(()=>document.documentElement.style.setProperty('--chrome-height',chromeBar.offsetHeight+'px')).observe(chromeBar);
+</script>
+<style>
+#mp-frame #viewport{background-image:radial-gradient(circle,color-mix(in srgb,var(--mp-wire) 26%,transparent) .85px,transparent 1px);background-size:18px 18px}
+#mp-frame #graph .node rect{rx:8px;stroke-width:1.15}
+#mp-frame #graph .node:hover rect,#mp-frame #graph .node:focus-visible rect{stroke:var(--mp-accent);stroke-width:2}
+#mp-frame .mp-rail-label{font:600 10px/1.6 var(--mono);letter-spacing:.085em;text-transform:uppercase}
+#mp-frame .mp-rail-title,#mp-frame .mp-properties-title{font-size:14px}
+:root[data-mp-theme=dark]{--mp-canvas:#111517;--mp-panel:#1c2225;--mp-bg:#151a1d;--mp-border:#30383c;--mp-tabstrip:#151a1d}
+@media(min-width:961px){
+ #mp-chrome{display:flex;align-items:center;padding:4px 12px;gap:16px}
+ #mp-chrome .mp-chrome-tabs{border:0;background:none}
+ #mp-chrome .mp-chrome-url{flex:1;min-width:0;border:0;background:none}
+ #mp-frame .layout{background:var(--mp-canvas)}
+ #mp-frame .mp-properties{margin:10px 10px 10px 0;border:1px solid var(--mp-border);border-radius:14px;box-shadow:0 4px 18px #0001}
+ #mp-frame .mp-properties-title{position:sticky;top:0;background:var(--mp-panel);z-index:1}
+ #mp-frame .heading{background:var(--mp-canvas)}
+ #mp-frame .graphArea{position:relative}
+ #mp-frame .mp-explorer .models button[aria-pressed=true]{box-shadow:inset 3px 0 var(--mp-accent)}
+}
+</style>
+<style>
+#mp-chrome #mp-find{display:inline-flex;align-items:center;gap:7px;width:auto;padding:0 9px;border:1px solid var(--mp-strong-border);background:var(--mp-panel);white-space:nowrap;color:var(--mp-muted)}
+#mp-find kbd{padding:0 4px;border:1px solid var(--mp-border);border-radius:3px;font:11px var(--mono)}
+#mp-find-dialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:80dvh;margin:clamp(22px,13dvh,126px) auto auto;padding:16px;background:var(--mp-panel);color:var(--mp-text);border:1px solid var(--mp-strong-border);border-radius:12px;box-shadow:0 14px 60px #0004}
+#mp-find-dialog::backdrop{background:#0d151e52}
+.mp-find-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font:600 15px Inter,sans-serif}
+#mp-find-close{background:transparent;color:var(--mp-muted);border:0;font:12px Inter,sans-serif}
+#mp-find-input{width:100%;font:14px Inter,sans-serif;background:var(--mp-bg);color:var(--mp-text);border:1px solid var(--mp-strong-border);border-radius:5px;padding:10px}
+#mp-find-results{max-height:min(45dvh,350px);overflow:auto;margin-top:9px}
+#mp-find-results [role=option]{display:grid;gap:2px;padding:7px 9px;border-radius:4px;cursor:pointer}
+#mp-find-results [aria-selected=true]{background:var(--mp-glow);box-shadow:inset 2px 0 var(--mp-accent)}
+#mp-find-results strong{font:600 14px Inter,sans-serif}
+#mp-find-results small,#mp-find-status{font:11px var(--mono);color:var(--mp-muted)}
+#mp-find-status{margin:8px 0 0}
+@media(max-width:680px){#mp-find span,#mp-find kbd{display:none}#mp-chrome #mp-find{width:33px;padding:0;justify-content:center}}
+</style>
+<style>
+.mp-op-header{display:flex;align-items:center;justify-content:space-between;gap:6px;position:relative}
+.mp-op-actions{position:relative}
+.mp-op-actions summary{list-style:none;cursor:pointer;min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:5px;color:var(--mp-muted);font:600 11px var(--mono)}
+.mp-op-actions summary::-webkit-details-marker{display:none}
+.mp-op-actions[open] summary,.mp-op-actions summary:hover{background:var(--mp-glow);color:var(--mp-link)}
+.mp-op-actions>div{position:absolute;z-index:3;right:0;top:100%;min-width:max-content;padding:4px;background:var(--mp-panel);border:1px solid var(--mp-strong-border);border-radius:6px;box-shadow:0 6px 18px #0002}
+#mp-frame .mp-op-actions button{display:block;width:100%;text-align:left;padding:6px 9px;border:0;background:transparent;font:12px Inter,sans-serif;color:var(--mp-text)}
+#mp-frame .mp-op-actions button:hover,#mp-frame .mp-op-actions button:focus-visible{background:var(--mp-glow)}
+.mp-copy-feedback{position:absolute;right:34px;background:var(--mp-panel);font:11px var(--mono);color:var(--mp-link)}
 </style>
 </body>
 </html>
