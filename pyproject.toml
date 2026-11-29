@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "model-plan"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Inspect model graphs, parameter files, and measured PyTorch U-Net gradients"
 requires-python = ">=3.10"
 
@@ -22,6 +22,9 @@ model-plan = "model_plan.cli:main"
 
 [tool.setuptools]
 packages = ["model_plan"]
+
+[tool.setuptools.dynamic]
+version = {attr = "model_plan._version.__version__"}
 
 [tool.setuptools.package-data]
 model_plan = ["capture-view.html", "artifact-view.html"]

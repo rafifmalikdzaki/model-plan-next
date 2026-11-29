@@ -10,6 +10,7 @@ import sys
 from importlib.resources import files
 from pathlib import Path
 
+from ._version import __version__
 from .artifacts import FORMATS, inspect_model_file, list_formats, select_metadata
 from .file_viewer import report_html, viewer_server, write_html
 from .store import default_store, header, import_capture_file, import_report, inspect_capture, list_captures, load_bytes, load_capture, save_capture
@@ -17,6 +18,7 @@ from .store import default_store, header, import_capture_file, import_report, in
 
 def arguments() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="model-plan", description="Inspect model files and measured captures.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--store", type=Path, default=default_store(), help="Capture directory (default: MODEL_PLAN_STORE or .model-plan/captures)")
     commands = parser.add_subparsers(dest="command", required=True)
     capture = commands.add_parser("capture", help="Explicitly run one CPU forward pass and capture loss gradients")
