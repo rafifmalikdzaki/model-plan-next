@@ -2356,9 +2356,6 @@ html ::-webkit-scrollbar-thumb{background:var(--mp-scroll);border:2px solid var(
 #mp-chrome{background:var(--mp-tabstrip);color:var(--mp-text);border-bottom:1px solid var(--mp-border);font-size:13px}
 #mp-chrome svg,.mp-explorer svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .mp-chrome-tabs{height:43px;display:flex;align-items:end;gap:3px;padding:0 12px}
-.mp-lights{display:flex;gap:7px;padding:0 16px 14px 2px;flex:none}
-.mp-lights i{width:11px;height:11px;display:block;border-radius:50%;background:#ff5f57}
-.mp-lights i:nth-child(2){background:#febc2e}.mp-lights i:nth-child(3){background:#28c840}
 .mp-chrome-tabs button{height:35px;display:flex;align-items:center;gap:7px;min-width:128px;text-align:left;color:var(--mp-muted);border-radius:8px 8px 0 0;padding:0 11px;font-weight:600}
 .mp-chrome-tabs button[aria-current=page]{background:var(--mp-panel);color:var(--mp-text)}
 .mp-chrome-url{min-height:47px;display:flex;align-items:center;gap:8px;padding:5px 12px;background:var(--mp-panel)}
@@ -2481,8 +2478,6 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
 <div id="mp-frame">
   <header id="mp-chrome" aria-label="Model Plan browser">
     <nav class="mp-chrome-tabs" aria-label="Browser tabs">
-      <span class="mp-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-      <button type="button" id="mp-tab-home">Overview</button>
       <button type="button" id="mp-tab-workspace">Workspace</button>
     </nav>
     <div class="mp-chrome-url">
@@ -2562,7 +2557,6 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
     block:'<path d="M3 4v8h5m0 0-2-2m2 2-2 2"/><rect x="11" y="8" width="6" height="8" rx="1"/>'
   };
   const icon = name => '<svg viewBox="0 0 20 20" aria-hidden="true">' + icons[name] + '</svg>';
-  id('mp-tab-home').insertAdjacentHTML('afterbegin', icon('home'));
   id('mp-tab-workspace').insertAdjacentHTML('afterbegin', icon('workspace'));
   id('mp-url-form').insertAdjacentHTML('afterbegin', icon('lock'));
   id('mp-back').innerHTML = icon('back');
@@ -2831,13 +2825,9 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
       if (plotsOpen && model === (query.get('plotModel') || view.model)) row.plotsButton.setAttribute('aria-current', 'page');
       else row.plotsButton.removeAttribute('aria-current');
     }
-    const overview = id('mp-tab-home');
     const workspace = id('mp-tab-workspace');
-    const activeTab = homeRoute && !plotsOpen ? overview : workspace;
-    for (const button of [overview, workspace]) {
-      if (button === activeTab) button.setAttribute('aria-current', 'page');
-      else button.removeAttribute('aria-current');
-    }
+    if (homeRoute && !plotsOpen) workspace.removeAttribute('aria-current');
+    else workspace.setAttribute('aria-current', 'page');
     const page = (plotsOpen || query.has('plot')) ? 'plots' : comparing || query.has('sampleStep') ? 'checkpoints' : homeRoute ? '' : 'workspace';
     const suffix = page ? location.hash : '';
     const url = 'modelplan.local' + (page ? '/' + page : '') + suffix;
@@ -3001,7 +2991,6 @@ body:has(#mp-study:not([hidden])) #mp-frame>:is(.shell,#mp-landing){display:none
        event.target.closest?.('input, textarea, select, [contenteditable=true]'))return;
     event.preventDefault();openFinder();
   });
-  id('mp-tab-home').onclick = home;
   id('mp-tab-workspace').onclick = () => openWorkspace();
   id('mp-extension').onclick = () => openPlots();
   window.addEventListener('popstate', scheduleSync);
