@@ -1,6 +1,6 @@
-# Model Plan
+# Welcome to Model Plan
 
-**An interactive map for neural networks.** Follow a tensor from its producer to its consumers, inspect the values at a skip connection, and trace gradients backward from a selected loss.
+Model Plan turns a neural network into an interactive map. Start with the U-Net example to see where two branches meet. Click either input to inspect its shape, then open the recorded PyTorch run to see its activations and follow a gradient back from the loss. You can explore the example in your browser without installing anything.
 
 [Beta build · v0.1.1b1](https://github.com/rafifmalikdzaki/model-plan-next/releases/tag/v0.1.1b1) · [Open the workspace](https://rafifmalikdzaki.github.io/model-plan-next/designs/preview.html#model=unet) · [Watch the walkthrough](https://rafifmalikdzaki.github.io/model-plan-next/) · [Run locally](#run-locally) · [CLI and MCP guide](docs/usage.md)
 
@@ -27,6 +27,16 @@ model-plan browse
 If your shell cannot find the command, run `uv tool update-shell` and restart the terminal. Check the installed build with `model-plan --version`. To switch releases, rerun the install command with the new tag and `--force`. To remove it, run `uv tool uninstall model-plan`.
 
 </details>
+
+## Inside the workspace
+
+**Follow the wiring.** In the U-Net teaching example, the encoder supplies 16 channels and the decoder supplies 32. Both arrows end at **Concatenate**, which passes 48 channels to the next convolution. Select **Skip**, **Upsampled**, or **Output** in the inspector to see the shape at that port.
+
+![U-Net decoder map with the encoder skip selected and its shape visible in the right inspector](docs/examples/workspace.png)
+
+**Compare the two inputs.** Open **Plots** to see how the branches distribute their activations. In this teaching histogram, most encoder values fall in the first nonnegative bin, while the decoder values span a wider range. Each line represents 16 hand-authored values. For measurements from a PyTorch forward and backward pass, open **Recorded U-Net**.
+
+![Activation histogram with shared bins for the encoder skip and upsampled decoder at teaching step 1,000](.impeccable/review/desktop-plots-dark.png)
 
 ## Try the decoder merge
 
