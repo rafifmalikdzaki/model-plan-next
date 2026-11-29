@@ -2,7 +2,7 @@
 
 Model Plan turns a neural network into an interactive map. Start with the U-Net example to see where two branches meet. Click either input to inspect its shape, then open the recorded PyTorch run to see its activations and follow a gradient back from the loss. You can explore the example in your browser without installing anything.
 
-[Beta build · v0.1.1b2](https://github.com/rafifmalikdzaki/model-plan-next/releases/tag/v0.1.1b2) · [Open the workspace](https://rafifmalikdzaki.github.io/model-plan-next/designs/preview.html#model=unet) · [Watch the walkthrough](https://rafifmalikdzaki.github.io/model-plan-next/) · [Run locally](#run-locally) · [CLI and MCP guide](docs/usage.md)
+[Beta build · v0.1.1b2](https://github.com/rafifmalikdzaki/model-plan-next/releases/tag/v0.1.1b2) · [Open the workspace](https://rafifmalikdzaki.github.io/model-plan-next/designs/preview.html#model=unet) · [Watch the walkthrough](https://rafifmalikdzaki.github.io/model-plan-next/) · [Run locally](#run-locally) · [Install the agent skill](#install-the-agent-skill) · [CLI and MCP guide](docs/usage.md)
 
 [![Model Plan walkthrough showing a U-Net decoder, its skip merge, an activation histogram, and a backward gradient trace](docs/examples/readme-tour.gif)](https://rafifmalikdzaki.github.io/model-plan-next/)
 
@@ -39,6 +39,24 @@ model-plan browse
 ```
 
 </details>
+
+## Install the agent skill
+
+**Inspect Model** lets Codex inspect a layer, compare its incoming signals, and cite the measurements. From the project where you use Codex, run these commands with Node.js/npm, Git, and uv installed:
+
+```sh
+npx --yes skills@1.9.1 add rafifmalikdzaki/model-plan-next --skill inspect-model --agent codex --yes
+uv tool install --upgrade 'model-plan @ git+https://github.com/rafifmalikdzaki/model-plan-next@main'
+model-plan import-report --bundled --with-replay
+```
+
+The first command installs the skill in this project. Add `--global` to that command to use it across projects. The second installs the investigation CLI from `main`; beta 2 ships the earlier CLI. The third loads the saved U-Net example and its measured ablations without running the model.
+
+Open a new Codex chat in the same project and try:
+
+> Use $inspect-model to compare the two inputs at the final U-Net skip connection. Cite the saved replay for each branch.
+
+The skill can use the CLI directly. To connect an MCP client, follow the [stdio setup](docs/usage.md#connect-an-mcp-client).
 
 ## Inside the workspace
 
