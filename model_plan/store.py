@@ -147,15 +147,13 @@ def import_capture_file(store: Path, path: Path) -> dict:
     return header(digest, capture)
 
 
-def list_captures(store: Path, *, view: str | None = None) -> dict:
+def list_captures(store: Path) -> dict:
     captures, errors = [], []
     for path in sorted(store.glob("*.json")):
         if not DIGEST.fullmatch(path.stem):
             continue
         try:
-            capture = load_capture(store, path.stem)
-            if view is None or capture["provenance"].get("view") == view:
-                captures.append(header(path.stem, capture))
+            captures.append(header(path.stem, load_capture(store, path.stem)))
         except (ValueError, OSError) as exc:
             errors.append({"digest": path.stem, "error": str(exc)})
     return {"captures": captures, "errors": errors}
