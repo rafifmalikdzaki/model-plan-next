@@ -56,7 +56,7 @@ def viewer_server(port: int, record: dict | None = None) -> ThreadingHTTPServer:
         "/": home.encode("utf-8"),
         "/docs/designs/preview.html": home.encode("utf-8"),
         "/designs/preview.html": home.encode("utf-8"),
-        "/index.html": (docs / "index.html").read_bytes(),
+        "/index.html": home.encode("utf-8"),
         "/model_plan/artifact-view.html": page,
         "/model_plan/capture-view.html": files("model_plan").joinpath("capture-view.html").read_bytes(),
     }
