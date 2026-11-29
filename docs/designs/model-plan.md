@@ -1,6 +1,6 @@
 # Model Plan technical design
 
-This design follows the [public concept brief](../../concepts_brief.md). The first journey opens a U-Net decoder merge, compares its two input ports, and lets a researcher or an agent cite the same observation. ResNet-18, Inception v3 and ViT-B/16 extend that journey to addition, multi-branch concatenation and attention.
+This design follows the [public concept brief](../planning/concepts_brief.md). The first journey opens a U-Net decoder merge, compares its two input ports, and lets a researcher or an agent cite the same observation. ResNet-18, Inception v3 and ViT-B/16 extend that journey to addition, multi-branch concatenation and attention.
 
 [Open the interactive design](preview.html) · [Inspect the decoder merge](preview.html#model=unet&view=block&d=forward) · [Compare checkpoint 1,000](preview.html#model=unet&view=block&sampleStep=1000) · [Inspect ViT head distributions](preview.html#model=vit&view=block&plot=histogram)
 

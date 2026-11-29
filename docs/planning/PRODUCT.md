@@ -25,4 +25,4 @@ Start with a saved model map. Open a block, follow a tensor into its consumer, t
 
 U-Net introduces concatenation. ResNet-18 introduces residual addition. Inception v3 introduces a four-way merge. ViT-B/16 introduces token sequences and attention. Public diagrams use teaching fixtures or attributed architecture specifications. A recorded measurement identifies the capture that produced it.
 
-[Concept brief](concepts_brief.md) · [Detailed design](docs/designs/model-plan.md)
+[Concept brief](concepts_brief.md) · [Detailed design](../designs/model-plan.md)

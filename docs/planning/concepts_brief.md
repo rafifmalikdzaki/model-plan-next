@@ -36,4 +36,4 @@ Keep forward and backward routes in fixed lanes. Label a missing gradient and a 
 
 Named UI SDK actions let an agent navigate the browser using the same selection as a person. The official MCP v2 interface lets it read the corresponding evidence without opening a browser.
 
-[Detailed design](docs/designs/model-plan.md) · [Interactive public preview](docs/designs/preview.html)
+[Detailed design](../designs/model-plan.md) · [Interactive public preview](../designs/preview.html)
