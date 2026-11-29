@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T02:54:38.759120+00:00",
+  "title": "Design System: Model Plan",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent",
+        "tonalRamp": [
+          "oklch(15% 0.1257 215.2)",
+          "oklch(26% 0.1257 215.2)",
+          "oklch(38% 0.1257 215.2)",
+          "oklch(49% 0.1257 215.2)",
+          "oklch(61% 0.1257 215.2)",
+          "oklch(72% 0.1257 215.2)",
+          "oklch(84% 0.1257 215.2)",
+          "oklch(95% 0.1257 215.2)"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Action",
+        "tonalRamp": [
+          "oklch(15% 0.0765 219.3)",
+          "oklch(26% 0.0765 219.3)",
+          "oklch(38% 0.0765 219.3)",
+          "oklch(49% 0.0765 219.3)",
+          "oklch(61% 0.0765 219.3)",
+          "oklch(72% 0.0765 219.3)",
+          "oklch(84% 0.0765 219.3)",
+          "oklch(95% 0.0765 219.3)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0029 264.5)",
+          "oklch(26% 0.0029 264.5)",
+          "oklch(38% 0.0029 264.5)",
+          "oklch(49% 0.0029 264.5)",
+          "oklch(61% 0.0029 264.5)",
+          "oklch(72% 0.0029 264.5)",
+          "oklch(84% 0.0029 264.5)",
+          "oklch(95% 0.0029 264.5)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(26% 0.0000 0.0)",
+          "oklch(38% 0.0000 0.0)",
+          "oklch(49% 0.0000 0.0)",
+          "oklch(61% 0.0000 0.0)",
+          "oklch(72% 0.0000 0.0)",
+          "oklch(84% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "tabstrip": {
+        "role": "neutral",
+        "displayName": "Tabstrip",
+        "tonalRamp": [
+          "oklch(15% 0.0063 255.5)",
+          "oklch(26% 0.0063 255.5)",
+          "oklch(38% 0.0063 255.5)",
+          "oklch(49% 0.0063 255.5)",
+          "oklch(61% 0.0063 255.5)",
+          "oklch(72% 0.0063 255.5)",
+          "oklch(84% 0.0063 255.5)",
+          "oklch(95% 0.0063 255.5)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "tonalRamp": [
+          "oklch(15% 0.0017 247.8)",
+          "oklch(26% 0.0017 247.8)",
+          "oklch(38% 0.0017 247.8)",
+          "oklch(49% 0.0017 247.8)",
+          "oklch(61% 0.0017 247.8)",
+          "oklch(72% 0.0017 247.8)",
+          "oklch(84% 0.0017 247.8)",
+          "oklch(95% 0.0017 247.8)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "tonalRamp": [
+          "oklch(15% 0.0304 256.9)",
+          "oklch(26% 0.0304 256.9)",
+          "oklch(38% 0.0304 256.9)",
+          "oklch(49% 0.0304 256.9)",
+          "oklch(61% 0.0304 256.9)",
+          "oklch(72% 0.0304 256.9)",
+          "oklch(84% 0.0304 256.9)",
+          "oklch(95% 0.0304 256.9)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0325 253.4)",
+          "oklch(26% 0.0325 253.4)",
+          "oklch(38% 0.0325 253.4)",
+          "oklch(49% 0.0325 253.4)",
+          "oklch(61% 0.0325 253.4)",
+          "oklch(72% 0.0325 253.4)",
+          "oklch(84% 0.0325 253.4)",
+          "oklch(95% 0.0325 253.4)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "tonalRamp": [
+          "oklch(15% 0.0058 264.5)",
+          "oklch(26% 0.0058 264.5)",
+          "oklch(38% 0.0058 264.5)",
+          "oklch(49% 0.0058 264.5)",
+          "oklch(61% 0.0058 264.5)",
+          "oklch(72% 0.0058 264.5)",
+          "oklch(84% 0.0058 264.5)",
+          "oklch(95% 0.0058 264.5)"
+        ]
+      },
+      "strong-border": {
+        "role": "neutral",
+        "displayName": "Strong Border",
+        "tonalRamp": [
+          "oklch(15% 0.0093 258.3)",
+          "oklch(26% 0.0093 258.3)",
+          "oklch(38% 0.0093 258.3)",
+          "oklch(49% 0.0093 258.3)",
+          "oklch(61% 0.0093 258.3)",
+          "oklch(72% 0.0093 258.3)",
+          "oklch(84% 0.0093 258.3)",
+          "oklch(95% 0.0093 258.3)"
+        ]
+      },
+      "glow": {
+        "role": "primary",
+        "displayName": "Glow",
+        "tonalRamp": [
+          "oklch(15% 0.0247 209.3)",
+          "oklch(26% 0.0247 209.3)",
+          "oklch(38% 0.0247 209.3)",
+          "oklch(49% 0.0247 209.3)",
+          "oklch(61% 0.0247 209.3)",
+          "oklch(72% 0.0247 209.3)",
+          "oklch(84% 0.0247 209.3)",
+          "oklch(95% 0.0247 209.3)"
+        ]
+      },
+      "link": {
+        "role": "primary",
+        "displayName": "Link",
+        "tonalRamp": [
+          "oklch(15% 0.0819 218.2)",
+          "oklch(26% 0.0819 218.2)",
+          "oklch(38% 0.0819 218.2)",
+          "oklch(49% 0.0819 218.2)",
+          "oklch(61% 0.0819 218.2)",
+          "oklch(72% 0.0819 218.2)",
+          "oklch(84% 0.0819 218.2)",
+          "oklch(95% 0.0819 218.2)"
+        ]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Dark Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0067 258.4)",
+          "oklch(26% 0.0067 258.4)",
+          "oklch(38% 0.0067 258.4)",
+          "oklch(49% 0.0067 258.4)",
+          "oklch(61% 0.0067 258.4)",
+          "oklch(72% 0.0067 258.4)",
+          "oklch(84% 0.0067 258.4)",
+          "oklch(95% 0.0067 258.4)"
+        ]
+      },
+      "dark-panel": {
+        "role": "neutral",
+        "displayName": "Dark Panel",
+        "tonalRamp": [
+          "oklch(15% 0.0080 264.4)",
+          "oklch(26% 0.0080 264.4)",
+          "oklch(38% 0.0080 264.4)",
+          "oklch(49% 0.0080 264.4)",
+          "oklch(61% 0.0080 264.4)",
+          "oklch(72% 0.0080 264.4)",
+          "oklch(84% 0.0080 264.4)",
+          "oklch(95% 0.0080 264.4)"
+        ]
+      },
+      "dark-tabstrip": {
+        "role": "neutral",
+        "displayName": "Dark Tabstrip",
+        "tonalRamp": [
+          "oklch(15% 0.0065 258.4)",
+          "oklch(26% 0.0065 258.4)",
+          "oklch(38% 0.0065 258.4)",
+          "oklch(49% 0.0065 258.4)",
+          "oklch(61% 0.0065 258.4)",
+          "oklch(72% 0.0065 258.4)",
+          "oklch(84% 0.0065 258.4)",
+          "oklch(95% 0.0065 258.4)"
+        ]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Dark Canvas",
+        "tonalRamp": [
+          "oklch(15% 0.0066 258.4)",
+          "oklch(26% 0.0066 258.4)",
+          "oklch(38% 0.0066 258.4)",
+          "oklch(49% 0.0066 258.4)",
+          "oklch(61% 0.0066 258.4)",
+          "oklch(72% 0.0066 258.4)",
+          "oklch(84% 0.0066 258.4)",
+          "oklch(95% 0.0066 258.4)"
+        ]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Dark Text",
+        "tonalRamp": [
+          "oklch(15% 0.0069 247.9)",
+          "oklch(26% 0.0069 247.9)",
+          "oklch(38% 0.0069 247.9)",
+          "oklch(49% 0.0069 247.9)",
+          "oklch(61% 0.0069 247.9)",
+          "oklch(72% 0.0069 247.9)",
+          "oklch(84% 0.0069 247.9)",
+          "oklch(95% 0.0069 247.9)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0198 255.6)",
+          "oklch(26% 0.0198 255.6)",
+          "oklch(38% 0.0198 255.6)",
+          "oklch(49% 0.0198 255.6)",
+          "oklch(61% 0.0198 255.6)",
+          "oklch(72% 0.0198 255.6)",
+          "oklch(84% 0.0198 255.6)",
+          "oklch(95% 0.0198 255.6)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Border",
+        "tonalRamp": [
+          "oklch(15% 0.0117 258.4)",
+          "oklch(26% 0.0117 258.4)",
+          "oklch(38% 0.0117 258.4)",
+          "oklch(49% 0.0117 258.4)",
+          "oklch(61% 0.0117 258.4)",
+          "oklch(72% 0.0117 258.4)",
+          "oklch(84% 0.0117 258.4)",
+          "oklch(95% 0.0117 258.4)"
+        ]
+      },
+      "dark-strong-border": {
+        "role": "neutral",
+        "displayName": "Dark Strong Border",
+        "tonalRamp": [
+          "oklch(15% 0.0224 255.6)",
+          "oklch(26% 0.0224 255.6)",
+          "oklch(38% 0.0224 255.6)",
+          "oklch(49% 0.0224 255.6)",
+          "oklch(61% 0.0224 255.6)",
+          "oklch(72% 0.0224 255.6)",
+          "oklch(84% 0.0224 255.6)",
+          "oklch(95% 0.0224 255.6)"
+        ]
+      },
+      "dark-glow": {
+        "role": "primary",
+        "displayName": "Dark Glow",
+        "tonalRamp": [
+          "oklch(15% 0.0453 218.3)",
+          "oklch(26% 0.0453 218.3)",
+          "oklch(38% 0.0453 218.3)",
+          "oklch(49% 0.0453 218.3)",
+          "oklch(61% 0.0453 218.3)",
+          "oklch(72% 0.0453 218.3)",
+          "oklch(84% 0.0453 218.3)",
+          "oklch(95% 0.0453 218.3)"
+        ]
+      },
+      "dark-link": {
+        "role": "primary",
+        "displayName": "Dark Link",
+        "tonalRamp": [
+          "oklch(15% 0.0920 209.7)",
+          "oklch(26% 0.0920 209.7)",
+          "oklch(38% 0.0920 209.7)",
+          "oklch(49% 0.0920 209.7)",
+          "oklch(61% 0.0920 209.7)",
+          "oklch(72% 0.0920 209.7)",
+          "oklch(84% 0.0920 209.7)",
+          "oklch(95% 0.0920 209.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Release preview headline."
+      },
+      "workspace-title": {
+        "displayName": "Workspace Title",
+        "purpose": "Selected model title above the canvas."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Release preview introduction."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Atlas toolbar commands."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Editable addresses and evidence references."
+      }
+    },
+    "shadows": [
+      {
+        "name": "properties-tooltip",
+        "value": "0 7px 16px rgba(6,15,22,.25)",
+        "purpose": "Lift the dark properties tooltip over the landing diagram."
+      },
+      {
+        "name": "plot-frame",
+        "value": "0 1px 3px #0000001a",
+        "purpose": "Separate the plot sheet from the surrounding window."
+      }
+    ],
+    "motion": [
+      {
+        "name": "inspection-pointer",
+        "value": "left .55s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Follow the selected layer in the preview. Suppressed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-explorer",
+        "value": "1200px"
+      },
+      {
+        "name": "stack-properties",
+        "value": "960px"
+      },
+      {
+        "name": "stack-release-intro",
+        "value": "800px"
+      },
+      {
+        "name": "stack-checkpoint-charts",
+        "value": "740px"
+      },
+      {
+        "name": "mobile-explorer",
+        "value": "640px"
+      },
+      {
+        "name": "stack-release-sections",
+        "value": "520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Workspace launch",
+      "kind": "button",
+      "refersTo": "launch",
+      "description": "Open the inspector from the release preview.",
+      "html": "<button class=\"ds-launch\">Open workspace</button>",
+      "css": ".ds-launch{min-height:44px;padding:0 14px;background:#00576a;color:white;border:1px solid #00c6dc;border-radius:4px;font:650 13px Inter,sans-serif;cursor:pointer}.ds-launch:hover{box-shadow:inset 0 0 0 1px currentColor}.ds-launch:focus-visible{outline:2px solid var(--mp-accent,#06b6d4);outline-offset:2px}"
+    },
+    {
+      "name": "Selected explorer row",
+      "kind": "nav",
+      "refersTo": "explorer-row",
+      "description": "The active architecture in the model list.",
+      "html": "<button class=\"ds-row\" aria-pressed=\"true\">U-Net <small>Segmentation</small></button>",
+      "css": ".ds-row{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 7px;border:1px solid transparent;border-radius:5px;text-align:left;color:var(--mp-link,#096579);background:var(--mp-glow,#e0f7fb);font:550 12px Inter,sans-serif;cursor:pointer}.ds-row small{margin-left:auto;font:10px \"JetBrains Mono\",monospace}.ds-row:focus-visible{outline:2px solid var(--mp-accent,#06b6d4);outline-offset:2px}"
+    },
+    {
+      "name": "Address field",
+      "kind": "input",
+      "refersTo": "address",
+      "description": "An editable address locates the current view.",
+      "html": "<input class=\"ds-address\" aria-label=\"Model Plan address\" value=\"modelplan.local/workspace\">",
+      "css": ".ds-address{height:33px;width:100%;padding:0 9px 0 31px;background:var(--mp-bg,#f3f4f6);color:var(--mp-text,#182230);border:1px solid transparent;border-radius:6px;font:12px \"JetBrains Mono\",monospace;caret-color:var(--mp-accent,#06b6d4)}.ds-address:focus-visible{outline:2px solid var(--mp-accent,#06b6d4);outline-offset:2px}"
+    },
+    {
+      "name": "Tensor dimensions",
+      "kind": "chip",
+      "refersTo": "shape-readout",
+      "description": "Dimensions of the selected tensor.",
+      "html": "<span class=\"ds-shape\">[1, 16, 32, 32]</span>",
+      "css": ".ds-shape{display:inline-block;padding:3px 6px;border:1px solid var(--mp-accent,#06b6d4);border-radius:4px;background:var(--mp-glow,#e0f7fb);color:var(--mp-link,#096579);font:13px/1.6 \"JetBrains Mono\",monospace}"
+    },
+    {
+      "name": "Selected plot type",
+      "kind": "button",
+      "refersTo": "plot-choice",
+      "description": "The active chart type in the plot toolbar.",
+      "html": "<button class=\"ds-choice\" aria-pressed=\"true\">Histogram</button>",
+      "css": ".ds-choice{min-height:36px;padding:8px 12px;border:1px solid var(--mp-accent,#06b6d4);border-radius:4px;background:var(--mp-glow,#e0f7fb);color:var(--mp-text,#182230);box-shadow:inset 0 -2px var(--mp-accent,#06b6d4);font:500 13px/1.15 Inter,sans-serif;cursor:pointer}.ds-choice:hover{border-color:var(--mp-accent,#06b6d4)}.ds-choice:focus-visible{outline:2px solid var(--mp-accent,#06b6d4);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Browser-Core Modernism",
+    "overview": "Model Plan reads like a browser with its inspection tools open. The tabs and address locate the current view. The explorer names the model, the canvas shows its connections, and Properties identifies the selected tensor.\n\nThe release preview gives a new reader a layer to select before opening the full workspace. Inside the workspace, compact controls leave room to follow an edge or compare two distributions.",
+    "keyCharacteristics": [
+      "A shared browser frame for navigation and theme controls.",
+      "A visible selection that connects the drawing to its properties.",
+      "Readable dimensions, sample counts and evidence references beside the data they describe."
+    ],
+    "rules": [
+      {
+        "name": "The selection rule",
+        "body": "Outline the selected port in cyan and keep the branch color visible in its center.",
+        "section": "colors"
+      },
+      {
+        "name": "The readout rule",
+        "body": "Use JetBrains Mono for addresses, tensor dimensions, plot context and evidence identifiers. Keep explanatory sentences in Inter. Both fonts travel with the offline preview.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do retain the selected tensor's identity when following an edge or reversing flow.",
+      "Do place branch labels, units and counts beside the comparison."
+    ],
+    "donts": [
+      "Don't render missing measurements as zero.",
+      "Don't present teaching fixtures as observed model behavior."
+    ]
+  }
+}

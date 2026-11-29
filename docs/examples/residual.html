@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model Plan · Model files</title>
+<style>
+:root{color-scheme:light;--bg:#f3f4f6;--panel:#fff;--ink:#182230;--muted:#526071;--line:#d1d5db;--soft:#e5e7eb;--active:#087487;--tint:#e3f8fb;--accent:#06b6d4;--mono:"JetBrains Mono",ui-monospace,monospace;font:14px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#191b1e;--panel:#222428;--ink:#edf1f5;--muted:#b1bac6;--line:#505965;--soft:#383c42;--active:#86deea;--tint:#163b45}
+*{box-sizing:border-box}body,h1,h2,h3,p,dl,dd{margin:0}[hidden]{display:none!important}button,input,select,.file{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 9px}button,.file,select{cursor:pointer}button:hover,.file:hover{border-color:var(--accent)}:focus-visible,.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+header,.toolbar,.subhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:8px 16px;background:var(--panel)}header .brand{font-weight:650;margin-right:auto}header .brand b{color:var(--active);padding-right:6px}.file input{position:absolute;clip-path:inset(100%);width:1px;height:1px}
+.status{padding:8px 16px;color:var(--active);border-bottom:1px solid var(--soft)}.status:empty{display:none}
+#empty{max-width:620px;margin:9vh auto;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:6px}#empty h1{font-size:24px;letter-spacing:-.03em}#empty p{margin:10px 0;color:var(--muted)}code,pre,.mono{font-family:var(--mono)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:4px 0;padding:8px;background:var(--bg)}
+#workspace{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(260px,330px);height:calc(100dvh - 51px);min-height:420px}.rail,.inspect{min-width:0;overflow:auto;padding:12px;background:var(--panel)}.rail{border-right:1px solid var(--soft)}.inspect{border-left:1px solid var(--soft)}.rail h2,.inspect h2{font-size:14px;margin:2px 0 8px}.rail input{width:100%;margin-bottom:8px}.rail .row{display:block;width:100%;text-align:left;border-color:transparent;overflow-wrap:anywhere;font-size:12px;padding:6px 8px}.rail .row[aria-current=true],.toolbar button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--active)}
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0}.subhead,.toolbar{background:var(--panel);padding:10px 14px;border-bottom:1px solid var(--soft)}.subhead{display:block}.subhead h1{font-size:21px;overflow-wrap:anywhere}.subhead p,.fine{color:var(--muted);font-size:12px}.toolbar{font-size:12px}.toolbar span{margin-right:auto}.canvas{flex:1;min-height:0;overflow:auto;background-image:linear-gradient(to right,var(--soft) 1px,transparent 1px),linear-gradient(to bottom,var(--soft) 1px,transparent 1px);background-size:20px 20px}
+svg{display:block}svg .node rect{fill:var(--panel);stroke:var(--line);stroke-width:1.2}svg .node{cursor:pointer}svg .node[aria-pressed=true] rect,svg .node:hover rect{fill:var(--tint);stroke:var(--accent);stroke-width:2}svg text{font:600 12px Inter,system-ui,sans-serif;fill:var(--ink);pointer-events:none}svg .op{font:10px var(--mono);fill:var(--muted)}svg path.wire{fill:none;stroke:var(--muted);stroke-width:1.5}svg .tip{fill:var(--muted)}.inspect h3{font-size:13px;border-top:1px solid var(--soft);padding-top:10px;margin:12px 0 5px}.inspect .name{font-weight:650;font-size:18px;overflow-wrap:anywhere}.inspect dl{display:grid;grid-template-columns:minmax(55px,auto) minmax(0,1fr);gap:5px 8px;font-size:12px}.inspect dt,.fine{color:var(--muted)}.inspect dd{font-family:var(--mono);overflow-wrap:anywhere}.inspect .jump{display:block;color:var(--active);text-align:left;margin:3px 0;max-width:100%;overflow-wrap:anywhere;font-size:12px}.inventory{background:var(--panel);border-collapse:collapse;width:100%;text-align:left;font:12px var(--mono)}.inventory th,.inventory td{padding:8px;border-bottom:1px solid var(--soft);overflow-wrap:anywhere}.inventory button{color:var(--active);text-align:left;font-size:12px;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:970px){#workspace{grid-template-columns:155px minmax(0,1fr) 245px}}
+@media(max-width:730px){#workspace{display:block;height:auto}.rail{border:0;border-bottom:1px solid var(--soft)}#items{max-height:110px;overflow:auto}.canvas{height:350px;flex:auto}.inspect{border-left:0;border-top:1px solid var(--soft)}.inventory{font-size:11px}}
+</style>
+<header><span class="brand"><b>◫</b> Model Plan / Model files</span><label class="file"><span id="open-label">Open metadata JSON</span><input type="file" id="file"></label><select id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option></select></header>
+<p class="status" role="status" id="status"></p>
+<main id="empty"><h1>Inspect a model file</h1><p id="instructions">Open the JSON from <code>model-plan open-model</code>, or start the local viewer to open native model files directly.</p><pre id="launch">python -m model_plan browse</pre><p>Graph exports expose saved operations and connections. Weight files expose tensor names, shapes and data types. These views use file metadata.</p></main>
+<main id="workspace" hidden>
+<nav class="rail" aria-label="Model explorer"><h2 id="list-title">Operations</h2><input type="search" id="search" aria-label="Filter names and operations" placeholder="Filter by name or type"><div id="items"></div><p class="fine" id="remaining"></p></nav>
+<section class="stage"><div class="subhead"><h1 id="model"></h1><p id="meta"></p></div><div class="toolbar"><span id="stage-label"></span><button id="graph-mode" type="button">Graph</button><button id="weights-mode" type="button">Weights</button><button id="scope" type="button">Show neighborhood</button></div><div class="canvas" id="canvas" tabindex="0" aria-label="Model diagram or tensor inventory"></div></section>
+<aside class="inspect" aria-label="Selection properties"><h2>Inspector</h2><div id="detail"></div></aside>
+</main>
+<script type="application/json" id="artifact-data">{"framework":"JAX","format":"stablehlo","kind":"graph","nodes":[{"id":"n0","label":"func.func @main","operation":"func.func","inputs":[],"outputs":[],"scope":"module","block":"module/region0/block0"},{"id":"n1","label":"arg0","operation":"argument","inputs":[],"outputs":[{"name":"n1:0","shape":[null,4],"dtype":"f32"}],"scope":"module/@main","block":"module/@main/region0/block0"},{"id":"n2","label":"arg1","operation":"argument","inputs":[],"outputs":[{"name":"n2:0","shape":[null,4],"dtype":"f32"}],"scope":"module/@main","block":"module/@main/region0/block0"},{"id":"n3","label":"stablehlo.add","operation":"stablehlo.add","inputs":[{"source":"n1","port":0},{"source":"n2","port":0}],"outputs":[{"name":"n3:0","shape":[null,4],"dtype":"f32"}],"scope":"module/@main","block":"module/@main/region0/block0"},{"id":"n4","label":"stablehlo.tanh","operation":"stablehlo.tanh","inputs":[{"source":"n3","port":0}],"outputs":[{"name":"n4:0","shape":[null,4],"dtype":"f32"}],"scope":"module/@main","block":"module/@main/region0/block0"},{"id":"n5","label":"func.return","operation":"func.return","inputs":[{"source":"n4","port":0}],"outputs":[],"scope":"module/@main","block":"module/@main/region0/block0"}],"tensors":[],"schema":"model-plan.model-file/1","filename":"residual.mlir","reader":"stablehlo","metadataSha256":"bb7b23ad429afaaabd2f20fa1363bcb7557855256a917d5873420c5c4ffef784","measurements":"not_recorded"}</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), file=el("file"), svgNS="http://www.w3.org/2000/svg";
+const online=document.documentElement.dataset.local==="true" && location.protocol==="http:";
+const add=(p,t,value)=>{const e=document.createElement(t);p.append(e);if(value!==undefined)e.textContent=value;return e};
+const svg=(p,t,attrs,txt)=>{const n=document.createElementNS(svgNS,t);p.append(n);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(txt!==undefined)n.textContent=txt;return n};
+const fmtShape=s=>Array.isArray(s)?(s.length?"["+s.map(v=>v??"?").join(" × ")+"]":"[] (scalar)"):"Unspecified";
+const str=v=>typeof v==="string"?v:JSON.stringify(v);
+const shorten=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s;
+let model, nodes, tensors, users, chosen, mode, localScope, request=0;
+function theme(){const mode=el("theme").value;document.documentElement.dataset.theme=mode==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):mode}
+try{el("theme").value=localStorage.getItem("model-plan-theme")||"system"}catch{} theme();
+el("theme").onchange=()=>{theme();try{localStorage.setItem("model-plan-theme",el("theme").value)}catch{}};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",theme);
+function load(m){
+  if(m?.schema!=="model-plan.model-file/1"||!Array.isArray(m.nodes)||!Array.isArray(m.tensors))throw Error("Expected model metadata from model-plan open-model.");
+  const ns=new Map(m.nodes.map(n=>[n.id,n])),ts=new Map(m.tensors.map(t=>[t.name,t]));
+  if(ns.size!==m.nodes.length||ts.size!==m.tensors.length||m.nodes.some(n=>typeof n.id!=="string"||typeof n.label!=="string"||typeof n.operation!=="string"||!Array.isArray(n.inputs)||!Array.isArray(n.outputs)||n.inputs.some(i=>!ns.has(i.source))))throw Error("Invalid operation or wiring record.");
+  model=m;nodes=ns;tensors=ts;users=new Map(m.nodes.map(n=>[n.id,[]]));
+  for(const n of m.nodes)for(const input of n.inputs)users.get(input.source).push(n.id);
+  el("model").textContent=m.filename||m.format;el("meta").textContent=[m.framework,m.format,m.nodes.length+" operations",m.tensors.length+" tensors","Static metadata"].join(" · ");
+  el("empty").hidden=true;el("workspace").hidden=false;el("status").textContent="";
+  el("graph-mode").hidden=!nodes.size;el("weights-mode").hidden=!tensors.size;
+  localScope=nodes.size>70;setMode(nodes.size?"graph":"weights");
+}
+function setMode(next){
+  mode=next;el("search").value="";chosen=mode==="graph"?(model.nodes.find(n=>n.inputs.length && n.outputs.length)?.id ?? nodes.keys().next().value):tensors.keys().next().value;
+  el("list-title").textContent=mode==="graph"?"Operations":"Tensors";el("scope").hidden=mode!=="graph"||nodes.size>220;
+  el("graph-mode").setAttribute("aria-pressed",String(mode==="graph"));el("weights-mode").setAttribute("aria-pressed",String(mode==="weights"));render();
+}
+function matches(){const q=el("search").value.trim().toLowerCase();return [...(mode==="graph"?nodes:tensors)].filter(([id,r])=>!q||[id,r.label,r.operation,r.dtype].some(v=>String(v||"").toLowerCase().includes(q)))}
+function choose(id){
+  chosen=id;render();
+  if(mode==="graph"){
+    const canvas=el("canvas"),active=canvas.querySelector('[aria-pressed=true]');
+    if(!active)return;
+    const a=active.getBoundingClientRect(),v=canvas.getBoundingClientRect();
+    if(a.left<v.left||a.right>v.right)canvas.scrollLeft+=a.left-v.left-(v.width-a.width)/2;
+    if(a.top<v.top||a.bottom>v.bottom)canvas.scrollTop+=a.top-v.top-(v.height-a.height)/2;
+  }
+}
+function render(){
+  const filtered=matches(),list=el("items");list.replaceChildren();
+  for(const [id,r] of filtered.slice(0,200)){
+    const b=add(list,"button",r.label||r.name);b.className="row";b.title=id;b.setAttribute("aria-current",String(id===chosen));b.onclick=()=>choose(id);
+  }
+  el("remaining").textContent=filtered.length>200?"Showing the first 200 matches. Refine the filter.":!filtered.length?"No matching entries.":"";
+  el("scope").textContent=localScope?"Show full graph":"Show neighborhood";
+  const canvas=el("canvas");canvas.replaceChildren();
+  if(mode==="graph")drawGraph(canvas);else drawInventory(canvas,filtered);
+  renderDetail();
+}
+function drawInventory(canvas,filtered){
+  el("stage-label").textContent="Tensor inventory · "+filtered.length.toLocaleString()+" matches";
+  const table=add(canvas,"table");table.className="inventory";const head=add(add(table,"thead"),"tr");
+  for(const l of ["Tensor","Shape","Dtype"])add(head,"th",l);
+  const body=add(table,"tbody");for(const [id,t] of filtered.slice(0,200)){const tr=add(body,"tr");const b=add(add(tr,"td"),"button",t.name);b.onclick=()=>choose(id);add(tr,"td",fmtShape(t.shape));add(tr,"td",t.dtype??"Unspecified")}
+}
+function drawGraph(canvas){
+  if(!nodes.has(chosen))return;
+  let ranks=new Map(), rows;
+  if(localScope){
+    const n=nodes.get(chosen);const direct=new Set([chosen,...n.inputs.map(i=>i.source),...users.get(chosen)]);
+    rows=[...direct].map(id=>nodes.get(id));const upstream=new Set(n.inputs.map(i=>i.source));
+    for(const v of rows)ranks.set(v.id,v.id===chosen?1:upstream.has(v.id)?0:2);
+  }else{
+    rows=[...nodes.values()];const pending=new Map(rows.map(n=>[n.id,n.inputs.length]));
+    const queue=rows.filter(n=>!n.inputs.length).map(n=>n.id);
+    for(let pos=0;pos<queue.length;pos++){
+      const id=queue[pos];for(const other of users.get(id)){
+        ranks.set(other,Math.max(ranks.get(other)||0,(ranks.get(id)||0)+1));
+        pending.set(other,pending.get(other)-1);if(!pending.get(other))queue.push(other);
+      }
+    }
+    // Cyclic regions may have no topological order. Keep their recorded edges.
+    for(const n of rows)if(!ranks.has(n.id))ranks.set(n.id,0);
+  }
+  el("stage-label").textContent=(localScope?"Selected neighborhood":"Model graph")+" · "+rows.length+" operations";
+  const counts=new Map(),points=new Map();let maxX=0,maxY=0;
+  for(const n of rows){const col=ranks.get(n.id),row=counts.get(col)||0;counts.set(col,row+1);const x=16+col*198,y=20+row*68;points.set(n.id,{x,y});maxX=Math.max(maxX,x+180);maxY=Math.max(maxY,y+65)}
+  const s=svg(canvas,"svg",{width:maxX,height:maxY,role:"group","aria-label":"Declared graph connections"});
+  const marker=svg(svg(s,"defs",{}),"marker",{id:"arrow",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:6,markerHeight:6,orient:"auto"});svg(marker,"path",{d:"M0 0 L8 4 L0 8 Z",class:"tip"});
+  for(const n of rows){const to=points.get(n.id);for(const i of n.inputs){const from=points.get(i.source);if(!from)continue;const a=from.x+158,b=to.x,c=(a+b)/2;
+    const p=svg(s,"path",{d:"M "+a+" "+(from.y+21)+" C "+c+" "+(from.y+21)+" "+c+" "+(to.y+21)+" "+b+" "+(to.y+21),class:"wire","marker-end":"url(#arrow)"});svg(p,"title",{},i.source+" → "+n.id);
+  }}
+  for(const n of rows){const {x,y}=points.get(n.id);const g=svg(s,"g",{transform:"translate("+x+" "+y+")",class:"node",role:"button",tabindex:0,"aria-pressed":n.id===chosen,"aria-label":n.label+" · "+n.operation});
+    svg(g,"title",{},n.id+" · "+n.operation);svg(g,"rect",{width:158,height:42,rx:4});svg(g,"text",{x:8,y:17},shorten(n.label,22));svg(g,"text",{class:"op",x:8,y:33},shorten(n.operation,23));
+    g.onclick=()=>choose(n.id);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(n.id);canvas.querySelector('[aria-pressed=true]')?.focus()}}
+  }
+}
+function renderDetail(){
+  const panel=el("detail");panel.replaceChildren();const graph=mode==="graph",item=(graph?nodes:tensors).get(chosen);if(!item)return;
+  add(panel,"div",item.label||item.name).className="name";
+  const props=add(panel,"dl");const pair=(parent,k,v)=>{add(parent,"dt",k);add(parent,"dd",v)};
+  if(graph){pair(props,"ID",item.id);pair(props,"Operator",item.operation);
+    add(panel,"h3","Declared outputs");const out=add(panel,"dl");for(const t of item.outputs)pair(out,t.name,fmtShape(t.shape)+" · "+(t.dtype??"Unspecified dtype"));
+    if(!item.outputs.length)add(panel,"p","No output metadata").className="fine";
+    const jump=(id,text)=>{const b=add(panel,"button",text);b.className="jump";b.onclick=()=>choose(id)};
+    add(panel,"h3","Inputs · "+item.inputs.length);for(const [index,i] of item.inputs.entries())jump(i.source,(i.inputIndex??index)+" ← "+nodes.get(i.source).label+(i.port==="^"?" · control dependency":i.port==null?"":" · port "+i.port));
+    const next=[...new Set(users.get(chosen))];add(panel,"h3","Consumers · "+next.length);for(const id of next)jump(id,nodes.get(id).label);
+  }else{pair(props,"Shape",fmtShape(item.shape));pair(props,"Dtype",item.dtype??"Unspecified");if(item.shape?.every(Number.isSafeInteger))pair(props,"Elements",item.shape.reduce((a,b)=>a*BigInt(b),1n).toLocaleString())}
+  const rest=Object.entries(item).filter(([k])=>!["id","name","label","operation","outputs","inputs","dtype","shape"].includes(k));
+  if(rest.length){add(panel,"h3","File properties");const dl=add(panel,"dl");for(const [k,v] of rest)pair(dl,k,str(v))}
+  if(model.signature){
+    add(panel,"h3","Function signature"+(model.function?" · "+model.function:""));
+    const dl=add(panel,"dl");for(const [key,label] of [["inputs","In"],["outputs","Out"]])for(const t of model.signature[key]||[])pair(dl,label+" · "+t.name,fmtShape(t.shape)+" · "+(t.dtype??"Unspecified dtype"));
+  }
+  add(panel,"h3","Evidence");add(panel,"p","File metadata only. Activations and loss gradients require a runtime capture.").className="fine";
+  if(model.metadataSha256){const ds=add(panel,"details");add(ds,"summary","Metadata fingerprint");add(ds,"pre",model.metadataSha256).id="metadata-digest"}
+  for(const note of model.notes||[])add(panel,"p",note).className="fine";
+}
+el("graph-mode").onclick=()=>setMode("graph");el("weights-mode").onclick=()=>setMode("weights");el("scope").onclick=()=>{localScope=!localScope;render()};
+el("search").oninput=render;
+if(online){el("open-label").textContent="Open model file";el("instructions").textContent="Choose a model export or a weight file. For TensorFlow SavedModel, select saved_model.pb inside the directory.";el("launch").hidden=true}
+else file.accept=".json,application/json";
+file.onchange=async()=>{
+  const f=file.files[0];file.value="";if(!f)return;const revision=++request;el("status").textContent="Reading "+f.name+"…";
+  try{let m;if(/\.json$/i.test(f.name)){m=JSON.parse(await f.text())}else if(online){
+    const resp=await fetch("/inspect/"+encodeURIComponent(f.name),{method:"POST",headers:{"Content-Type":"application/octet-stream","X-Model-Plan-Upload":"1"},body:f});
+    const body=await resp.json();if(!resp.ok)throw Error(body.error||"Could not inspect this file.");m=body;
+  }else throw Error("Open native files in the local viewer with python -m model_plan browse.");
+  if(revision===request)load(m)}catch(e){if(revision===request)el("status").textContent=e.message}
+};
+try{const record=JSON.parse(el("artifact-data").textContent);if(record)load(record)}catch(e){el("status").textContent=e.message}
+</script>
+</html>

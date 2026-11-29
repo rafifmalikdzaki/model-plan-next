@@ -1,0 +1,125 @@
+"""Command line interface. Only the explicit capture subcommand imports torch."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pickle
+import sys
+from importlib.resources import files
+from pathlib import Path
+
+from .artifacts import FORMATS, inspect_model_file, list_formats, select_metadata
+from .file_viewer import report_html, viewer_server, write_html
+from .store import default_store, header, import_capture_file, import_report, inspect_capture, list_captures, load_bytes, load_capture, save_capture
+
+
+def arguments() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="model-plan", description="Inspect model files and measured captures.")
+    parser.add_argument("--store", type=Path, default=default_store(), help="Capture directory (default: MODEL_PLAN_STORE or .model-plan/captures)")
+    commands = parser.add_subparsers(dest="command", required=True)
+    capture = commands.add_parser("capture", help="Explicitly run one CPU forward pass and capture loss gradients")
+    capture.add_argument("--seed", type=int, default=7)
+    capture.add_argument("--checkpoint", help="Compatible U-Net state_dict file; otherwise use seeded random initialization")
+    capture.add_argument("--inputs", help="Saved input tensor; supply together with --targets")
+    capture.add_argument("--targets", help="Saved segmentation target tensor")
+    commands.add_parser("list", help="List saved captures without importing PyTorch")
+    restore = commands.add_parser("import-report", help="Register the saved evidence in a portable HTML report, without executing it")
+    restore.add_argument("report", type=Path)
+    raw = commands.add_parser("import-capture", help="Register a runtime capture JSON from an instrumented framework")
+    raw.add_argument("file", type=Path)
+    inspect = commands.add_parser("inspect", help="Read the graph or one layer")
+    inspect.add_argument("digest")
+    inspect.add_argument("--layer")
+    inspect.add_argument("--loss")
+    view = commands.add_parser("view", help="Export the saved capture as a portable interactive HTML inspector")
+    view.add_argument("digest")
+    view.add_argument("--output", type=Path, help="Output HTML path (default: <store>/views/<digest>.html)")
+    commands.add_parser("formats", help="List native model file readers")
+    model = commands.add_parser("open-model", help="Inspect a native model file without executing it")
+    model.add_argument("path", type=Path)
+    model.add_argument("--format", choices=FORMATS, help="Override file format detection")
+    result = model.add_mutually_exclusive_group()
+    result.add_argument("--node", help="Read one graph node, its inputs, outputs and consumers")
+    result.add_argument("--tensor", help="Read one tensor's metadata")
+    result.add_argument("--summary", action="store_true", help="Omit individual nodes and tensors")
+    result.add_argument("--output", type=Path, help="Export an interactive .html graph or tensor inventory")
+    browse = commands.add_parser("browse", help="Open native files in a local read-only inspection UI")
+    browse.add_argument("path", type=Path, nargs="?", help="Optional model file or SavedModel directory to open first")
+    browse.add_argument("--format", choices=FORMATS)
+    browse.add_argument("--port", type=int, default=0, help="Loopback port (default: select a free port)")
+    return parser
+
+
+def export_view(store: Path, digest: str, capture: dict, output: Path | None) -> dict:
+    template = files("model_plan").joinpath("capture-view.html").read_text(encoding="utf-8")
+    marker = '<script type="application/json" id="capture-data">null</script>'
+    if template.count(marker) != 1:
+        raise ValueError("Viewer template is missing its capture-data marker")
+    payload = json.dumps({"digest": digest, "captureJSON": load_bytes(store, digest).decode("utf-8")},
+                         ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    # HTML parses script end tags even inside a JSON string.
+    payload = payload.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    html = template.replace(marker, marker.replace(">null<", ">" + payload + "<"))
+    path = output or store / "views" / f"{digest}.html"
+    return {**header(digest, capture), "path": str(write_html(path, html))}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = arguments()
+    args = parser.parse_args(argv)
+    store = args.store.expanduser()
+    try:
+        if args.command == "capture":
+            if bool(args.inputs) != bool(args.targets):
+                raise ValueError("Supply both --inputs and --targets")
+            if not 0 <= args.seed < 2**31:
+                raise ValueError("Seed must be an integer between 0 and 2147483647")
+            # Small CPU tensors spend more time synchronizing than computing in a large thread pool.
+            os.environ.setdefault("OMP_NUM_THREADS", "1")
+            os.environ.setdefault("MKL_NUM_THREADS", "1")
+            from .capture import capture_unet
+
+            capture = capture_unet(seed=args.seed, checkpoint=args.checkpoint, inputs=args.inputs, targets=args.targets)
+            digest = save_capture(store, capture)
+            result = {**header(digest, capture), "path": str((store / f"{digest}.json").resolve())}
+        elif args.command == "formats":
+            result = {"formats": list_formats()}
+        elif args.command == "open-model":
+            artifact = inspect_model_file(args.path, args.format)
+            if args.output is not None:
+                if args.path.expanduser().resolve() == args.output.expanduser().resolve():
+                    raise ValueError("Choose a report path different from the model file")
+                saved = write_html(args.output, report_html(artifact))
+                result = {**select_metadata(artifact, summary=True), "path": str(saved)}
+            else:
+                result = select_metadata(artifact, args.node, args.tensor, args.summary)
+        elif args.command == "browse":
+            if not 0 <= args.port <= 65535 or (args.format and not args.path):
+                raise ValueError("Choose a port from 0 to 65535 and supply a model path when overriding its format")
+            initial = inspect_model_file(args.path, args.format) if args.path else None
+            with viewer_server(args.port, initial) as server:
+                print(f"Open http://127.0.0.1:{server.server_port}/ to inspect model files.", flush=True)
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+            return 0
+        elif args.command == "import-report":
+            result = import_report(store, args.report)
+        elif args.command == "import-capture":
+            result = import_capture_file(store, args.file)
+        elif args.command == "list":
+            result = list_captures(store)
+        else:
+            capture = load_capture(store, args.digest)
+            if args.command == "inspect":
+                result = inspect_capture(args.digest, capture, args.layer, args.loss)
+            else:
+                result = export_view(store, args.digest, capture, args.output)
+        print(json.dumps(result, ensure_ascii=True, allow_nan=False))
+        return 0
+    except (OSError, ValueError, RuntimeError, ImportError, EOFError, pickle.UnpicklingError) as error:
+        print(f"model-plan: {error}", file=sys.stderr)
+        return 1

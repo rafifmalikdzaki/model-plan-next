@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "model-plan"
+version = "0.1.0"
+description = "Inspect model graphs, parameter files, and measured PyTorch U-Net gradients"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+capture = ["torch>=2.6"]
+onnx = ["onnx>=1.15"]
+safetensors = ["safetensors>=0.5", "numpy"]
+tensorflow = ["tensorflow-protobuf==2.11.0"]
+jax = ["jax>=0.4.38", "flatbuffers"]
+flax = ["flax>=0.10.2"]
+orbax = ["orbax-checkpoint>=0.12.12"]
+
+[project.scripts]
+model-plan = "model_plan.cli:main"
+
+[tool.setuptools]
+packages = ["model_plan"]
+
+[tool.setuptools.package-data]
+model_plan = ["capture-view.html", "artifact-view.html"]
+
+[tool.setuptools.data-files]
+"share/model-plan" = ["docs/index.html"]
+"share/model-plan/designs" = ["docs/designs/preview.html"]
+"share/model-plan/examples" = ["docs/examples/pytorch-unet.html", "docs/examples/residual.html", "docs/examples/workspace.png"]
