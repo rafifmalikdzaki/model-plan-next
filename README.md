@@ -2,7 +2,7 @@
 
 Model Plan turns a neural network into an interactive map. Start with the U-Net example to see where two branches meet. Click either input to inspect its shape, then open the recorded PyTorch run to see its activations and follow a gradient back from the loss. You can explore the example in your browser without installing anything.
 
-[Beta build · v0.1.1b1](https://github.com/rafifmalikdzaki/model-plan-next/releases/tag/v0.1.1b1) · [Open the workspace](https://rafifmalikdzaki.github.io/model-plan-next/designs/preview.html#model=unet) · [Watch the walkthrough](https://rafifmalikdzaki.github.io/model-plan-next/) · [Run locally](#run-locally) · [CLI and MCP guide](docs/usage.md)
+[Beta build · v0.1.1b2](https://github.com/rafifmalikdzaki/model-plan-next/releases/tag/v0.1.1b2) · [Open the workspace](https://rafifmalikdzaki.github.io/model-plan-next/designs/preview.html#model=unet) · [Watch the walkthrough](https://rafifmalikdzaki.github.io/model-plan-next/) · [Run locally](#run-locally) · [CLI and MCP guide](docs/usage.md)
 
 [![Model Plan walkthrough showing a U-Net decoder, its skip merge, an activation histogram, and a backward gradient trace](docs/examples/readme-tour.gif)](https://rafifmalikdzaki.github.io/model-plan-next/)
 
@@ -11,7 +11,7 @@ Model Plan turns a neural network into an interactive map. Start with the U-Net 
 With uv installed, run this from any directory. It fetches Model Plan from GitHub into an isolated environment and starts the local viewer. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```sh
-uvx --from git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b1 model-plan browse
+uvx --from git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b2 model-plan browse
 ```
 
 Open the localhost URL printed in your terminal. You’ll land directly in the workspace. Press **Ctrl+C** in the terminal to stop the server. The model explorer and recorded demo work with the base install.
@@ -20,11 +20,23 @@ Open the localhost URL printed in your terminal. You’ll land directly in the w
 <summary><strong>Keep the model-plan command installed</strong></summary>
 
 ```sh
-uv tool install 'model-plan @ git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b1'
+uv tool install 'model-plan @ git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b2'
 model-plan browse
 ```
 
 If your shell cannot find the command, run `uv tool update-shell` and restart the terminal. Check the installed build with `model-plan --version`. To switch releases, rerun the install command with the new tag and `--force`. To remove it, run `uv tool uninstall model-plan`.
+
+</details>
+
+<details>
+<summary><strong>Install with pip in a Python environment</strong></summary>
+
+With a Python 3.10+ virtual environment active, install the release wheel and open the workspace.
+
+```sh
+python -m pip install https://github.com/rafifmalikdzaki/model-plan-next/releases/download/v0.1.1b2/model_plan-0.1.1b2-py3-none-any.whl
+model-plan browse
+```
 
 </details>
 
@@ -51,13 +63,13 @@ The recording comes from one CPU pass with a generated image and randomly initia
 For a Keras Functional or Sequential archive, pass its path directly to the launcher.
 
 ```sh
-uvx --from git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b1 model-plan browse network.keras
+uvx --from git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b2 model-plan browse network.keras
 ```
 
 For ONNX, include the reader in the same command.
 
 ```sh
-uvx --from 'model-plan[onnx] @ git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b1' model-plan browse network.onnx
+uvx --from 'model-plan[onnx] @ git+https://github.com/rafifmalikdzaki/model-plan-next@v0.1.1b2' model-plan browse network.onnx
 ```
 
 | What you have | What you can inspect |
