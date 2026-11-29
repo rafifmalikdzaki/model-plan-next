@@ -46,6 +46,7 @@ class SavedCaptureTests(unittest.TestCase):
         report = self.work / "roundtrip.html"
         exported = cli(self.store, "view", SAMPLE_DIGEST, "--output", report)
         self.assertEqual(Path(exported["path"]), report)
+        self.assertEqual(report.read_bytes(), REPORT.read_bytes(), "Refresh the bundled report with the current viewer")
         restored = self.work / "restored"
         self.assertEqual(cli(restored, "import-report", report), self.header)
         self.assertEqual((restored / f"{SAMPLE_DIGEST}.json").read_bytes(), self.raw)

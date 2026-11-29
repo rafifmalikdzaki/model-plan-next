@@ -200,7 +200,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --bg: #f3f4f6; --panel: #fff; --text: #182230; --muted: #526071;
   --border: #e5e7eb; --strong: #d1d5db; --accent: #06b6d4; --active: #096579;
   --tint: #e0f7fb; --canvas: #fafbfc; --chrome: #e9ecf0; --wire: #657486;
-  --skip: #286451; --error: #a32e28; --dot: #dce1e8;
+  --skip: #286451; --return: #7c4877; --condition: #84541a; --error: #a32e28; --dot: #dce1e8;
   --mono: "JetBrains Mono", ui-monospace, "Liberation Mono", monospace;
   font: 14px/1.45 Inter, system-ui, sans-serif;
   color: var(--text); background: var(--bg);
@@ -210,7 +210,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --bg: #17191c; --panel: #222428; --text: #edf1f5; --muted: #b1bac6;
   --border: #383c42; --strong: #555e6a; --active: #84deec;
   --tint: #163b45; --canvas: #191b1e; --chrome: #1b1d20; --wire: #9eabba;
-  --skip: #8bcdb0; --error: #ffa59f; --dot: #353b44;
+  --skip: #8bcdb0; --return: #e3a3d5; --condition: #eac38d; --error: #ffa59f; --dot: #353b44;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -286,8 +286,15 @@ h1 { font-size: 24px; letter-spacing: -.035em; }
   background-size: 16px 16px;
 }
 #graph { display: block; width: clamp(665px, 100%, 880px); margin: auto; }
-.lane { stroke: var(--border); stroke-width: 1; }
-.lane-label { paint-order: stroke fill; stroke: var(--canvas); stroke-width: 4px; font: 650 12px Inter, system-ui, sans-serif; fill: var(--muted); }
+.graph-section rect { fill: color-mix(in srgb, var(--section-ink, var(--wire)) 7%, var(--canvas)); stroke: var(--border); }
+.graph-section[data-tone="encoder"] { --section-ink: var(--accent); }
+.graph-section[data-tone="decoder"] { --section-ink: var(--skip); }
+.graph-section[data-tone="bottleneck"] { --section-ink: var(--active); }
+.section-label {
+  font: 700 13px Inter, system-ui, sans-serif; fill: var(--text);
+  paint-order: stroke fill; stroke: var(--canvas); stroke-width: 4; stroke-linejoin: round;
+  pointer-events: none;
+}
 .vertex { cursor: pointer; }
 .vertex rect { fill: var(--panel); stroke: var(--strong); stroke-width: 1.25; rx: 5; }
 .vertex:hover rect, .vertex:focus-visible rect, .vertex[aria-pressed="true"] rect { stroke: var(--accent); stroke-width: 2; fill: var(--tint); }
@@ -298,6 +305,8 @@ h1 { font-size: 24px; letter-spacing: -.035em; }
 .vertex .node-op { fill: var(--muted); font: 10px var(--mono); }
 .edge { fill: none; stroke: var(--wire); stroke-width: 1.5; }
 .signal-pulse { fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; stroke-dasharray:8 120; pointer-events:none; }
+.edge.return { stroke: var(--return); stroke-width: 1.9; }
+.edge.condition { stroke: var(--condition); stroke-width: 1.9; stroke-dasharray: 5 3; }
 .edge.skip { stroke: var(--skip); stroke-width: 1.9; }
 .edge.gradient { stroke: var(--active); stroke-width: 1.9; }
 .edge.disconnected { stroke-dasharray: 3 5; opacity: .62; }
@@ -311,6 +320,8 @@ h1 { font-size: 24px; letter-spacing: -.035em; }
 .legend { display: flex; gap: 8px 18px; flex-wrap: wrap; padding: 10px 18px; color: var(--muted); background: var(--panel); font-size: 12px; }
 .legend i { display: inline-block; width: 18px; border-top: 2px solid var(--wire); vertical-align: middle; margin-right: 5px; }
 .legend .skip { border-color: var(--skip); }
+.legend .return { border-color: var(--return); }
+.legend .condition { border-color: var(--condition); border-top-style: dashed; }
 .legend .gradient { border-color: var(--active); }
 .legend .disconnected { border-top-style: dotted; }
 .legend .missing { border-top-style: dashed; }
@@ -496,6 +507,10 @@ const view = byId("graph");
 const vertices = new Map();
 const explorerButtons = new Map();
 const routes = [];
+const forwardRoutes = new Map([
+  ["edge", "Tensor flow"], ["skip", "Skip connection"], ["return", "Return"], ["condition", "Condition"],
+]);
+const arrowColors = {gradient: "active", skip: "skip", return: "return", condition: "condition"};
 let current, selection, lossId, embeddedDigest, backward = false, importRevision = 0;
 let plotPosition = "side", dockOpen = true, frameRequest = 0, zoomMode = "natural";
 let chartType = "histogram";
@@ -626,15 +641,14 @@ function groupStages() {
 
 function graphLayout(groups) {
   const positions = new Map();
-  const lanes = [];
   const encoders = groups.filter(group => group.role === "encoder");
   const decoders = groups.filter(group => group.role === "decoder").reverse();
-  const twoSided = encoders.length && decoders.length;
+  const twoSided = Boolean(encoders.length && decoders.length);
   const width = 744;
   const left = 89;
   const right = width - left;
   const step = 47;
-  let y = 30;
+  let y = 53;
   const columns = (nodes, center, start, direction) => {
     nodes.forEach((node, index) => positions.set(node.id, {
       x: center, y: start + direction * index * step, width: 152, height: 37,
@@ -642,30 +656,31 @@ function graphLayout(groups) {
   };
 
   if (twoSided) {
-    const inputs = groups.filter(group => group.role === "input").flatMap(group => group.nodes);
-    const outputs = groups.filter(group => group.role === "head").flatMap(group => group.nodes);
-    if (inputs.length || outputs.length) {
-      const rows = Math.max(inputs.length, outputs.length);
-      columns(inputs, left, y, 1);
-      columns(outputs, right, y + (rows - 1) * step, -1);
-      y += rows * step + 7;
-    }
+    const placeSide = (role, x, reverse) => {
+      let next = y;
+      const sideGroups = groups.filter(group => group.role === role);
+      if (reverse) sideGroups.reverse();
+      for (const {nodes} of sideGroups) {
+        const start = reverse ? next + (nodes.length - 1) * step : next;
+        columns(nodes, x, start, reverse ? -1 : 1);
+        next += nodes.length * step + 31;
+      }
+      return next;
+    };
+    y = Math.max(placeSide("input", left, false), placeSide("head", right, true));
     for (let level = 0; level < Math.max(encoders.length, decoders.length); level++) {
       const encoder = encoders[level];
       const decoder = decoders[level];
       const rows = Math.max(encoder?.nodes.length ?? 0, decoder?.nodes.length ?? 0);
-      lanes.push({y: y - 24, labels: [[left + 108, encoder?.stage], [right - 108, decoder?.stage]]});
-      y += 3;
       columns(encoder?.nodes ?? [], left, y, 1);
       columns(decoder?.nodes ?? [], right, y + (rows - 1) * step, -1);
-      y += rows * step + 10;
+      y += rows * step + 31;
     }
   }
 
   for (const group of groups) {
     const remaining = group.nodes.filter(node => !positions.has(node.id));
     if (!remaining.length) continue;
-    lanes.push({y: y - 24, labels: [[width / 2, group.stage]]});
     remaining.forEach((node, index) => {
       const first = index - index % 4;
       const count = Math.min(4, remaining.length - first);
@@ -674,9 +689,60 @@ function graphLayout(groups) {
       positions.set(node.id, {x: width * (column + .5) / count,
         y: y + Math.floor(index / 4) * (step + 16), width: 152, height: 37});
     });
-    y += Math.ceil(remaining.length / 4) * (step + 16) + 12;
+    y += Math.ceil(remaining.length / 4) * (step + 16) + 16;
   }
-  return {positions, lanes, width, height: Math.max(y, 121), twoSided};
+  const sections = groups.map(({stage, role, nodes}) => {
+    let left = width, right = 0, top = y, bottom = 0;
+    for (const node of nodes) {
+      const box = positions.get(node.id);
+      left = Math.min(left, box.x - box.width / 2);
+      right = Math.max(right, box.x + box.width / 2);
+      top = Math.min(top, box.y - box.height / 2);
+      bottom = Math.max(bottom, box.y + box.height / 2);
+    }
+    return {
+      label: stageLabel(stage), tone: role, x: left - 8, y: top - 26,
+      width: right - left + 16, height: bottom - top + 34,
+    };
+  });
+  return {positions, sections, width, height: Math.max(y - 22, 121), twoSided};
+}
+
+function authoredLayout(provenance, nodes) {
+  if (provenance?.view !== "architecture" || !record(provenance.layout)) return;
+  const {width, height, positions, groups} = provenance.layout;
+  if (![width, height].every(size => Number.isFinite(size) && size > 0 && size <= 100000) ||
+      !record(positions) || !Array.isArray(groups)) return;
+  const boxFits = (box, centered) => {
+    if (!record(box) || ![box.x, box.y, box.width, box.height].every(Number.isFinite) ||
+        box.width <= 0 || box.height <= 0) return false;
+    const left = box.x - (centered ? box.width / 2 : 0);
+    const top = box.y - (centered ? box.height / 2 : 0);
+    return left >= 0 && top >= 0 && left + box.width <= width && top + box.height <= height;
+  };
+  const nodePositions = new Map();
+  for (const id of nodes.keys()) {
+    if (!Object.hasOwn(positions, id) || !boxFits(positions[id], true)) return;
+    nodePositions.set(id, positions[id]);
+  }
+  if (!groups.every(group => boxFits(group, false) && hasText(group.label))) return;
+  return {positions: nodePositions, sections: groups, width, height, authored: true};
+}
+
+function authoredRoute(edge, layout) {
+  const {geometry, labelAt} = edge;
+  const validPoint = point => Array.isArray(point) && point.length === 2 &&
+    point.every(Number.isFinite) && point[0] >= 0 && point[0] <= layout.width &&
+    point[1] >= 0 && point[1] <= layout.height;
+  if (!layout.authored || !Array.isArray(geometry) || geometry.length < 2 ||
+      geometry.length > 256 || !geometry.every(validPoint) ||
+      !geometry.some(([x, y]) => x !== geometry[0][0] || y !== geometry[0][1])) return;
+  const label = record(labelAt) ? [labelAt.x, labelAt.y] : labelAt;
+  const middle = Math.floor((geometry.length - 1) / 2);
+  const [a, b] = geometry.slice(middle, middle + 2);
+  const [x, y] = validPoint(label) ? label : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 8];
+  const path = points => `M${points.map(point => point.join(",")).join(" L")}`;
+  return {forward: path(geometry), backward: path([...geometry].reverse()), x, y, align: "middle"};
 }
 
 function edgeRoute(source, target, sourceNode, targetNode, reversed, skip) {
@@ -719,6 +785,7 @@ function showSignal() {
 
 function chooseLayer(id, graphFocus = false, edgeId) {
   selection = id;
+  if (current.architecture) dockOpen = true;
   selectedEdge = undefined;
   routeStep = edgeId;
   status("");
@@ -732,32 +799,45 @@ function renderGraph(groups) {
   vertices.clear();
   routes.length = 0;
   view.replaceChildren();
-  const layout = graphLayout(groups);
-  const {positions, lanes, width, height, twoSided} = layout;
+  const layout = authoredLayout(current.capture.provenance, current.nodes) ?? graphLayout(groups);
+  const {positions, sections, width, height, twoSided} = layout;
   view.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const defs = drawing("defs", view, {});
-  for (const direction of ["edge", "skip", "gradient", "disconnected", "missing"]) {
+  for (const direction of [...forwardRoutes.keys(), "gradient", "disconnected", "missing"]) {
     const marker = drawing("marker", defs, {id: `arrow-${direction}`, viewBox: "0 0 8 8",
       refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: "auto", markerUnits: "userSpaceOnUse"});
     drawing("path", marker, {d: "M0 0 L8 4 L0 8 Z",
-      fill: `var(--${direction === "gradient" ? "active" : direction === "skip" ? "skip" : "wire"})`});
+      fill: `var(--${arrowColors[direction] ?? "wire"})`});
   }
-  for (const lane of lanes) {
-    drawing("line", view, {x1: 12, x2: width - 12, y1: lane.y, y2: lane.y, class: "lane", "aria-hidden": "true"});
-    for (const [x, stage] of lane.labels) {
-      if (stage) drawing("text", view, {x, y: lane.y - 5, class: "lane-label", "text-anchor": "middle"}, stageLabel(stage));
-    }
+  const labels = [];
+  for (const {label, tone, x, y, width, height} of sections) {
+    const section = drawing("g", view, {
+      class: "graph-section", role: "group", "aria-label": label, "data-tone": typeof tone === "string" ? tone : "other",
+    });
+    drawing("title", section, {}, label);
+    drawing("rect", section, {x, y, width, height, rx: 8});
+    labels.push({label, x, y, width, height});
   }
   const wires = drawing("g", view, {"aria-hidden": "true"});
   const annotations = drawing("g", view, {"aria-hidden": "true"});
   for (const edge of current.edges.values()) {
     const source = current.nodes.get(edge.source);
     const target = current.nodes.get(edge.target);
-    const skip = Boolean(twoSided && stageRole(source.stage) === "encoder" && stageRole(target.stage) === "decoder");
+    const inferredSkip = twoSided && stageRole(source.stage) === "encoder" && stageRole(target.stage) === "decoder";
+    const kind = forwardRoutes.has(edge.routeKind) ? edge.routeKind : inferredSkip ? "skip" : "edge";
+    const skip = kind === "skip";
+    const authored = authoredRoute(edge, layout);
     const route = drawing("path", wires, {class: "edge"});
     const tip = drawing("title", route, {});
     const note = drawing("text", annotations, {class: "edge-note"});
-    routes.push({edge, source, target, route, tip, note, a: positions.get(source.id), b: positions.get(target.id), skip});
+    routes.push({edge, source, target, route, tip, note, a: positions.get(source.id), b: positions.get(target.id), skip, kind, authored});
+  }
+  for (const {label, x, y, width, height} of labels) {
+    const area = drawing("svg", view, {
+      x: x + 9, y: y + 3, width: Math.max(0, width - 18), height: Math.max(0, Math.min(19, height - 6)),
+      overflow: "hidden", "pointer-events": "none", "aria-hidden": "true",
+    });
+    drawing("text", area, {x: 0, y: 14, class: "section-label"}, label);
   }
   for (const node of current.nodes.values()) {
     const {x, y, width, height} = positions.get(node.id);
@@ -766,8 +846,12 @@ function renderGraph(groups) {
     vertices.set(node.id, g);
     drawing("title", g, {}, `${node.label} · ${node.operation} · ${node.id}`);
     drawing("rect", g, {x: -width / 2, y: -height / 2, width, height});
-    drawing("text", g, {x: -width / 2 + 8, y: -2, class: "node-label"}, short(node.label, 22));
-    drawing("text", g, {x: -width / 2 + 8, y: 12, class: "node-op"}, short(node.id, 23));
+    const area = drawing("svg", g, {
+      x: -width / 2 + 8, y: -height / 2 + 3, width: Math.max(0, width - 16), height: Math.max(0, height - 6),
+      overflow: "hidden", "pointer-events": "none", "aria-hidden": "true",
+    });
+    drawing("text", area, {x: 0, y: 14, class: "node-label"}, layout.authored ? node.label : short(node.label, 22));
+    drawing("text", area, {x: 0, y: 28, class: "node-op"}, layout.authored ? node.id : short(node.id, 23));
     g.addEventListener("click", () => chooseLayer(node.id));
     g.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
@@ -812,12 +896,14 @@ function renderExplorer(groups) {
 
 function drawRoutes() {
   view.querySelectorAll(".signal-pulse").forEach(path=>path.remove());
-  for (const {edge, source, target, route, tip, note, a, b, skip} of routes) {
+  for (const {edge, source, target, route, tip, note, a, b, skip, kind, authored} of routes) {
     const summary = gradientFor(edge, lossId);
     const state = summaryState(summary);
-    const style = !backward ? (skip ? "skip" : "edge") :
+    const style = !backward ? kind :
       state === "available" ? "gradient" : state === "disconnected" ? "disconnected" : "missing";
-    const geometry = edgeRoute(a, b, source, target, backward, skip);
+    const geometry = authored
+      ? {...authored, d: backward ? authored.backward : authored.forward}
+      : edgeRoute(a, b, source, target, backward, skip);
     route.setAttribute("d", geometry.d);
     route.setAttribute("class", `edge ${style}`);
     route.classList.toggle("route-step", edge.id === routeStep);
@@ -831,7 +917,7 @@ function drawRoutes() {
     note.setAttribute("y", geometry.y);
     note.setAttribute("text-anchor", geometry.align);
     note.textContent = backward ? (state === "available" ? magnitude(summary.rms) : state === "disconnected" ? "—" : "?")
-      : skip ? "Skip" : "";
+      : hasText(edge.routeLabel) ? short(edge.routeLabel, 40) : skip ? "Skip" : "";
   }
 }
 
@@ -1234,6 +1320,13 @@ function followAddress(value) {
     if (!current) fail("Open the matching capture JSON to resolve this evidence address.");
     const {node, edge, loss} = parseAddress(value);
     selectedEdge = routeStep = edge;
+    if (current.architecture) {
+      dockOpen = Boolean(node);
+      if (!node) {
+        zoomMode = "fit";
+        plotPosition = "side";
+      }
+    }
     selection = node ?? (loss ? current.losses.get(loss).root : current.nodes.keys().next().value);
     lossId = loss ?? current.losses.keys().next().value;
     backward = Boolean(loss);
@@ -1264,7 +1357,7 @@ function refresh({address = true} = {}) {
   legend.replaceChildren();
   const entries = backward
     ? [["gradient", "Gradient RMS"], ["disconnected", "Disconnected (—)"], ["missing", "Missing or invalid (?)"]]
-    : [["edge", "Tensor flow"], ["skip", "Skip connection"]];
+    : [...forwardRoutes].filter(([kind]) => routes.some(route => route.kind === kind));
   for (const [kind, label] of entries) {
     const entry = element("span", legend);
     element("i", entry).className = kind;
@@ -1281,7 +1374,19 @@ function loadCapture(capture, digest, requested = location.hash.slice(1) || (loc
   const validated = validate(capture);
   const labelCounts = new Map();
   for (const node of validated.nodes.values()) labelCounts.set(node.label, (labelCounts.get(node.label) ?? 0) + 1);
-  current = {...validated, digest, labelCounts};
+  const architecture = capture.provenance?.view === "architecture";
+  if (!architecture && current?.architecture) {
+    zoomMode = "natural";
+    view.style.removeProperty("width");
+    dockOpen = true;
+    plotPosition = "side";
+  }
+  current = {...validated, digest, labelCounts, architecture};
+  if (architecture) {
+    zoomMode = "fit";
+    dockOpen = false;
+    plotPosition = "side";
+  }
   selectedEdge = routeStep = undefined;
   selection = current.nodes.keys().next().value;
   lossId = current.losses.keys().next().value;
@@ -1383,7 +1488,6 @@ byId("plot-dismiss").addEventListener("click", () => {
 });
 byId("dock-toggle").addEventListener("click", () => {
   dockOpen = !dockOpen;
-  if (!dockOpen && plotPosition === "side") plotPosition = "above";
   refresh({address: false});
   if (!dockOpen) revealLayer();
 });
